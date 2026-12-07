@@ -418,15 +418,15 @@ const sfx={buzz:()=>{tone(140,0,.18,'square',.08);tone(110,.18,.25,'square',.08)
  win:()=>[392,523,659,784,659,784,1047].forEach((f,i)=>tone(f,i*.16,.35,'triangle',.16))};
 
 /* ---------- recorded sounds (Kenney RPG Audio, CC0) ---------- */
-const SNL=['step1','step2','step3','step4','step5','step6','chop','slice1','slice2','draw1','draw2','clang1','clang2','clang3','click','latch','creak','cloth1','cloth2','thud'];
+const SNL=['step1','step2','step3','step4','step5','step6','chop','slice1','slice2','draw1','draw2','clang1','clang2','clang3','click','latch','creak','cloth1','cloth2','thud','metal1','metal2','metal3','wood1','wood2','wood3','plate1','plate2','stone1','stone2','punch1','punch2','soft1','soft2','bell','glass','mstep1','mstep2','mstep3','mstep4','mstep5'];
 const SN={};let sndLoading=false,SKIP=false;
 function loadSnd(){const a=AC();if(!a||sndLoading)return;sndLoading=true;for(const n of SNL)fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(buf=>{SN[n]=buf}).catch(()=>{})}
 function smp(n,vol=.6,rate=1,dl=0){if(SKIP)return;const a=AC();if(!a)return;loadSnd();if(!SN[n])return;const s=a.createBufferSource(),g=a.createGain();s.buffer=SN[n];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g).connect(master);s.start(a.currentTime+dl)}
 const rnd=a=>a[Math.random()*a.length|0];
 const STEPS=['step1','step2','step3','step4','step5','step6'];
 function footstep(f){if(f.t=='N'){if(!SKIP&&!muted){tone(140,0,.07,'sine',.32,60);tone(120,.06,.07,'sine',.26,55)}smp(rnd(STEPS),.25,1.6)}
- else if(f.t=='R')smp('thud',.35,.7+Math.random()*.1);
- else smp(rnd(STEPS),f.t=='K'?.55:.38,(f.t=='K'?.8:1)+Math.random()*.12)}
+ else if(f.t=='R'){smp('thud',.35,.7+Math.random()*.1);smp(rnd(['stone1','stone2']),.18,.7)}
+ else{smp(rnd(STEPS),f.t=='K'?.5:.32,(f.t=='K'?.8:1)+Math.random()*.12);if(f.t=='K'||f.t=='Q'||f.t=='B')smp(rnd(['mstep1','mstep2','mstep3','mstep4','mstep5']),.22,.9+Math.random()*.15)}}
 /* ---------- tweens (tap to skip finishes them all at once) ---------- */
 const TW=new Set();let skipFn=null;
 const EA={lin:k=>k,io:k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,out:k=>1-Math.pow(1-k,3),in:k=>k*k*k};
@@ -586,6 +586,15 @@ function lightning(a,b,w){const pts=[a.clone()];for(let i=1;i<9;i++){const k=i/9
 function arcTo(o,a,b,h,ms,orient){const up=v3(0,0,1),d=new THREE.Vector3();return tw(ms,k=>{o.position.lerpVectors(a,b,k);o.position.y+=h*4*k*(1-k);if(orient){d.set(b.x-a.x,(b.y-a.y)+h*4*(1-2*k),b.z-a.z).normalize();o.quaternion.setFromUnitVectors(up,d)}},EA.lin)}
 function arrowMesh(A){const g=new THREE.Group();M(cyl(.008,.008,.5,6),mat('#6b4220','wood'),0,0,0,g).rotation.x=Math.PI/2;const h=M(cone(.022,.07,8),mat('#dfe5ee','metal'),0,0,.28,g);h.rotation.x=Math.PI/2;
  for(let i=0;i<3;i++){const f=M(box(.004,.04,.08),mat(A.cloth2),0,0,-.22,g);f.rotation.z=i*Math.PI*2/3}return g}
+function impactSnd(A,V,t){const r=()=>.9+Math.random()*.2;
+ if(V.t=='R'){smp(rnd(['stone1','stone2']),1,.8);smp(rnd(V.army=='norse'?['wood1','wood2','wood3']:['stone1','stone2']),.8,.6,.08);smp('thud',.7,.6);return}
+ if(t=='Q'){smp('glass',.55,r());smp(rnd(['metal1','metal2','metal3']),.6,r())}
+ else if(t=='K'||t=='R'){smp(rnd(['punch1','punch2']),.9,.8);smp('thud',.7)}
+ else smp(rnd(['clang1','clang2','clang3']),.7,r());
+ if(V.army=='norse')smp(rnd(['wood1','wood2','wood3']),.85,r());
+ else if(V.army=='roman'||V.t=='K')smp(rnd(['plate1','plate2']),.85,r());
+ else smp(rnd(['metal1','metal2','metal3']),.8,r());
+ smp(rnd(['soft1','soft2']),.6,.9,.12)}
 async function fight(m,A,V,vi){SKIP=false;skipFn=skipAll;
  const t=A.t,R=A.R,p0=A.root.position.clone(),pv=sqPos(vi),pe=sqPos(m.to),dir=pv.clone().sub(p0);dir.y=0;const dist=dir.length();dir.normalize();
  const so=pv.clone().addScaledVector(dir,-.62),AR=ARMIES[A.army];
@@ -633,7 +642,7 @@ async function fight(m,A,V,vi){SKIP=false;skipFn=skipAll;
   sfx.whoosh();A.lockR=1;const s0=A.root.position.clone();
   await tw(560,k=>{A.root.position.lerpVectors(s0,pv,k);A.root.position.y=1.1*4*k*(1-k);A.root.rotation.x=-.25*Math.sin(k*Math.PI);R.shR.rotation.x=lerp(0,-2.6,Math.min(1,k*2))},EA.io);A.root.rotation.x=0;shake(.2)}
  /* impact */
- sfx.boom();smp(rnd(['clang1','clang2','clang3']),.85,.9+Math.random()*.2);smp('thud',.7);
+ sfx.boom();impactSnd(A,V,t);
  const c=chestOf(V,.4);flashAt(c,'#fff2c0',2.2);ringAt(pv,'#ffe08a');sparks(c,26);smokeAt(pv,5,'#b8ad98',.35,.5,.45);shake(.16);
  shatter(V,dir);
  setStatus(m.ep?`En passant! The ${pn(m.piece)} catches the ${pn(m.cap)} as it rushes past!`:`${pn(m.piece)} ${VB[t]} the ${pn(m.cap)}!`);
@@ -649,7 +658,7 @@ async function promote(sq,P,c){SKIP=false;skipFn=skipAll;const p=sqPos(sq);
  for(let i=0;i<16;i++){const s=spr(GLOW,'#fff6c8',.08);const q=p.clone().add(v3((Math.random()-.5)*2,.2+Math.random()*1.2,(Math.random()-.5)*2));s.position.copy(q);scene.add(s);const tg=v3(p.x,.45,p.z);tw(700+Math.random()*800,k=>s.position.lerpVectors(q,tg,k),EA.in).then(()=>{scene.remove(s);s.material.dispose()})}
  const r0=P.root.rotation.y;
  await tw(1700,k=>{P.root.rotation.y=r0+k*k*Math.PI*14;P.root.position.y=k*.3;halo.scale.setScalar(.2+k*2.4);pl.intensity=k*10},EA.lin);
- sfx.chime();const gl=$('#glow'),sp=v3(p.x,.5,p.z).project(camera);gl.style.setProperty('--gx',((sp.x+1)/2*100).toFixed(1)+'%');gl.style.setProperty('--gy',((1-sp.y)/2*100).toFixed(1)+'%');
+ sfx.chime();smp('bell',.3,1.6,.15);const gl=$('#glow'),sp=v3(p.x,.5,p.z).project(camera);gl.style.setProperty('--gx',((sp.x+1)/2*100).toFixed(1)+'%');gl.style.setProperty('--gy',((1-sp.y)/2*100).toFixed(1)+'%');
  await tw(420,k=>gl.style.opacity=k,EA.in);
  removeFig(P);scene.remove(halo);
  const Q=makeFig(c+'Q',sq);figs[sq]=Q;Q.root.scale.setScalar(Q.s0*.4);Q.root.position.y=-.35;
