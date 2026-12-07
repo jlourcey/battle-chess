@@ -400,8 +400,22 @@ function fight(m){return new Promise(async res=>{const anims=[],waits=[];let ski
   A_(ax,[{transform:'rotate(95deg)'},{transform:'rotate(0)'}],{duration:450,delay:650});
   const sl=mk('fx',`<svg viewBox="0 0 120 120" width="${s*1.3}" height="${s*1.3}"><path d="M10 100Q40 10 115 20Q55 35 10 100z" fill="#fff" style="filter:drop-shadow(0 0 5px #bfe6ff)"/></svg>`,fxl,{left:cV.x-s*.65+'px',top:cV.y-s*.65+'px',zIndex:6});
   A_(sl,[{transform:'rotate(-30deg) scale(.6)',opacity:0},{transform:'none',opacity:1,offset:.3},{transform:'rotate(15deg) scale(1.1)',opacity:0}],340)}
- else if(t=='N'){sfx.neigh();await A_(A,[{transform:tr(cur)},{transform:tr(cur,'rotate(-24deg)')},{transform:tr(cur,'rotate(-24deg)'),offset:.7},{transform:tr(cur)}],520);
-  sfx.gallop();await moveTo({x:PV.x,y:PV.y-s*.08})}
+ else if(t=='N'){sfx.neigh();await A_(A,[{transform:tr(cur)},{transform:tr(cur,'rotate(-18deg)')},{transform:tr(cur,'rotate(-12deg)')}],480);
+  /* the rider draws a bow and looses an arrow */
+  const sx=cur.x+s*.62,sy=cur.y+s*.34,ang=Math.atan2(cV.y-sy,cV.x-sx),deg=ang*180/Math.PI,hc=HOUSES[H[att[0]]];
+  const bw=s*.2,bh=s*.46,bow=mk('fx',`<svg viewBox="0 0 30 60" width="${bw}" height="${bh}" style="display:block;overflow:visible"><path d="M4 2Q36 30 4 58" fill="none" stroke="#5a3414" stroke-width="5" stroke-linecap="round"/><path d="M4 2Q36 30 4 58" fill="none" stroke="${hc.t}" stroke-width="1.6"/><path d="M4 2L4 58" stroke="#f2f2f2" stroke-width="1.2"/></svg>`,fxl,{left:sx+'px',top:sy-bh/2+'px',transformOrigin:'0 50%',zIndex:5});
+  await A_(bow,[{transform:`rotate(${deg}deg) scale(0)`,opacity:0},{transform:`rotate(${deg}deg) scale(1)`,opacity:1}],{duration:260,easing:'ease-out'});
+  if(!skipped)tone(320,0,.4,'triangle',.05,520);
+  await A_(bow,[{transform:`rotate(${deg}deg) scaleX(1)`},{transform:`rotate(${deg}deg) scaleX(.82)`}],{duration:380,easing:'ease-out'});
+  if(!skipped){tone(190,0,.22,'triangle',.25,95);noise(0,.18,.25,2500,600)}
+  A_(bow,[{transform:`rotate(${deg}deg) scaleX(.82)`},{transform:`rotate(${deg}deg) scaleX(1.08)`,offset:.3},{transform:`rotate(${deg}deg) scaleX(1)`,opacity:1,offset:.6},{transform:`rotate(${deg}deg) scaleX(1)`,opacity:0}],900);
+  const L=s*.55,ah=s*.12,arw=mk('fx',`<svg viewBox="0 0 100 20" width="${L}" height="${ah}" style="display:block;overflow:visible"><path d="M10 10H88" stroke="#6b4220" stroke-width="3.2" stroke-linecap="round"/><path d="M84 3L100 10L84 17L88 10z" fill="#dfe5ee" stroke="#4a5160" stroke-width="1.4"/><path d="M0 3L16 10L0 17L6 10zM8 3L22 10L8 17" fill="${hc.m}" stroke="${hc.z}" stroke-width="1"/></svg>`,fxl,{left:0,top:0,transformOrigin:`${L}px 50%`,zIndex:6});
+  const tx=cV.x,ty=cV.y-s*.05,arc=Math.min(s*.6,dist*.12),ak=[];
+  for(let i=0;i<=10;i++){const f=i/10,x=sx+(tx-sx)*f,y=sy+(ty-sy)*f-arc*4*f*(1-f),a=Math.atan2((ty-sy)-arc*4*(1-2*f),tx-sx)*180/Math.PI;ak.push({transform:`translate(${(x-L).toFixed(1)}px,${(y-ah/2).toFixed(1)}px) rotate(${a.toFixed(1)}deg)`})}
+  await A_(arw,ak,{duration:Math.min(520,160+dist*.45),easing:'linear'});
+  if(!skipped)tone(150,0,.1,'square',.18,70);
+  A_(arw,[{opacity:1},{opacity:0}],{duration:250,delay:250});
+  A_(A,[{transform:tr(cur,'rotate(-12deg)')},{transform:tr(cur)}],300)}
  else if(t=='B'){sfx.charge();const glow=fx('orb',{left:P0.x+s*.29+'px',top:P0.y+s*.1+'px',width:'20px',height:'20px',margin:'-10px'});
   await A_(A,[{transform:tr(cur),filter:'none'},{transform:tr(cur,`translateY(${-s*.12}px)`),filter:'drop-shadow(0 0 10px #9fe0ff)'}],500);
   await A_(glow,[{transform:'scale(0)'},{transform:'scale(1.6)'},{transform:'scale(1.1)'}],450);sfx.zap();
