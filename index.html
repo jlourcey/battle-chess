@@ -103,8 +103,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
 .torch::after{content:"";position:absolute;left:-110px;top:-130px;width:230px;height:230px;border-radius:50%;background:radial-gradient(#ffb52e38,#ffb52e00 65%)}
 @keyframes fl{to{transform:scale(1.08,.94) translateY(2px)}}
 .vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(75% 70% at 50% 45%,#0000 55%,#000c 100%);z-index:3}
-.bar{position:absolute;left:0;right:0;height:clamp(52px,13vh,120px);background:#000;z-index:6;transform:scaleY(0)}
-.bar.top{top:0;transform-origin:top}.bar.bot{bottom:0;transform-origin:bottom}
+.lbx{position:absolute;left:0;right:0;height:clamp(52px,13vh,120px);background:#000;z-index:6;transform:scaleY(0)}
+.lbx.top{top:0;transform-origin:top}.lbx.bot{bottom:0;transform-origin:bottom}
 #stage{position:absolute;inset:0;--aw:clamp(120px,32vw,260px);perspective:900px}
 .actor{position:absolute;bottom:17%;width:var(--aw);aspect-ratio:1;transform-origin:50% 100%;z-index:2}
 .actor>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 16px #ffffff22) drop-shadow(0 8px 6px #0009)}
@@ -152,6 +152,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
   <div class="player" id="pBot"></div>
   <div class="status" id="status" aria-live="polite"></div>
   <div class="bar">
+    <button class="btn go" id="overBtn" hidden>Play again</button>
     <button class="btn" id="undoBtn">Undo</button>
     <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
     <button class="btn" id="leaveBtn" hidden>Leave online game</button>
@@ -182,7 +183,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
   <div class="bar"><button class="btn go" id="againBtn">Play again</button><button class="btn" id="viewBtn">See the board</button></div>
 </div></div>
 
-<div id="scene" aria-live="polite"><div id="cam"><div id="shk"><div class="hall" id="hall"></div><div class="floor"></div><div class="fog"></div><div class="torch" style="left:13%"></div><div class="torch" style="right:13%"></div><div id="motes"></div><div id="stage"></div></div></div><div class="vign"></div><div class="vs" id="vs"><div class="vh vl" id="vl"></div><div class="vh vr" id="vr"></div><i id="vsi">VS</i></div><div class="bar top"></div><div class="bar bot"></div><div class="capt" id="capt"></div><div class="skip">Tap to skip</div><div class="flash" id="flash"></div></div>
+<div id="scene" aria-live="polite"><div id="cam"><div id="shk"><div class="hall" id="hall"></div><div class="floor"></div><div class="fog"></div><div class="torch" style="left:13%"></div><div class="torch" style="right:13%"></div><div id="motes"></div><div id="stage"></div></div></div><div class="vign"></div><div class="vs" id="vs"><div class="vh vl" id="vl"></div><div class="vh vr" id="vr"></div><i id="vsi">VS</i></div><div class="lbx top"></div><div class="lbx bot"></div><div class="capt" id="capt"></div><div class="skip">Tap to skip</div><div class="flash" id="flash"></div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -337,7 +338,7 @@ function render(){const chk=inCheck(S,S.turn)?S.b.indexOf(S.turn+'K'):-1,fl=flip
   el.innerHTML=`<span style="width:24px;height:26px;display:inline-block">${crest(H[c])}</span><span class="nm"></span><span class="tray">${caps[c].map(p=>pc(p)).join('')}</span><span class="adv">${mat>0?'+'+Math.round(mat/100):''}</span>`;
   el.querySelector('.nm').textContent=who});
  setStatus();$('#undoBtn').disabled=busy||!hist.length||mode=='online';
- $('#leaveBtn').hidden=mode!='online'}
+ $('#leaveBtn').hidden=mode!='online';$('#overBtn').hidden=!over}
 function setStatus(txt){statusEl.classList.remove('check','warn');
  if(!txt&&bad){statusEl.textContent=bad.msg;statusEl.classList.add('warn');return}
  if(txt){statusEl.textContent=txt;return}
@@ -519,7 +520,7 @@ ${[110,300,700,890].map(x=>`<rect x="${x-30}" y="70" width="60" height="490" fil
 <path d="M165 120h80v200l-40-28-40 28z" style="fill:var(--b1)" stroke="#e8b84a" stroke-width="5"/><path d="M165 120h80v12h-80z" fill="#e8b84a"/><g transform="translate(183 175) scale(2)" id="bc1"></g>
 <path d="M755 120h80v200l-40-28-40 28z" style="fill:var(--b2)" stroke="#e8b84a" stroke-width="5"/><path d="M755 120h80v12h-80z" fill="#e8b84a"/><g transform="translate(773 175) scale(2)" id="bc2"></g></svg>`;
 const RUNE='<svg viewBox="0 0 100 100" width="100%" height="100%"><g fill="none" stroke="#ffe08a" stroke-width="1.6"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="39" stroke-dasharray="4 3"/><circle cx="50" cy="50" r="22"/><rect x="25" y="25" width="50" height="50"/><rect x="25" y="25" width="50" height="50" transform="rotate(45 50 50)"/><path d="M50 4v8M50 88v8M4 50h8M88 50h8M17 17l6 6M77 77l6 6M83 17l-6 6M23 77l-6 6"/></g></svg>';
-const sc=$('#scene'),stage=$('#stage'),capt=$('#capt'),flash=$('#flash'),cam=$('#cam'),shk=$('#shk'),vs=$('#vs'),bars=[...sc.querySelectorAll('.bar')];
+const sc=$('#scene'),stage=$('#stage'),capt=$('#capt'),flash=$('#flash'),cam=$('#cam'),shk=$('#shk'),vs=$('#vs'),bars=[...sc.querySelectorAll('.lbx')];
 let token=0,skipFn=null,camState='none';
 $('#hall').innerHTML=HALL;
 $('#motes').innerHTML=Array.from({length:18},()=>`<i class="mote" style="left:${(Math.random()*100).toFixed(1)}%;top:${(35+Math.random()*60).toFixed(1)}%;animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:${(-Math.random()*9).toFixed(1)}s"></i>`).join('');
@@ -696,6 +697,7 @@ function openSetup(){pick.mode=mode;pick.w=H.w;pick.b=H.b;pick.level=level;note(
 $('#newBtn').onclick=openSetup;$('#closeSetup').onclick=()=>$('#setup').classList.remove('on');
 $('#startBtn').onclick=()=>{leaveOnline();mode=pick.mode;level=pick.level;H={w:pick.w,b:pick.b};Object.assign(store,{mode,level,H});save();$('#setup').classList.remove('on');AC();resetGame()};
 $('#againBtn').onclick=()=>{$('#endm').classList.remove('on');if(mode=='online'){moves=[];sendMoves();resetGame()}else openSetup()};
+$('#overBtn').onclick=()=>$('#againBtn').click();
 $('#viewBtn').onclick=()=>$('#endm').classList.remove('on');
 /* ---------- two-phone play (direct phone-to-phone link, no accounts) ---------- */
 const CH='ABCDEFGHJKMNPQRSTUVWXYZ',PFX='maxbattlechess-';
