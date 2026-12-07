@@ -734,7 +734,7 @@ $('#overBtn').onclick=()=>$('#againBtn').click();
 $('#viewBtn').onclick=()=>$('#endm').classList.remove('on');
 /* ---------- two-phone play (direct phone-to-phone link, no accounts) ---------- */
 const CH='ABCDEFGHJKMNPQRSTUVWXYZ',PFX='maxbattlechess-';
-const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'1c56ed95c36947100830e20b',credential:'64oFLPg9r28d9gIA'}]}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&net.peer&&net.peer.disconnected&&!net.peer.destroyed){try{net.peer.reconnect()}catch(e){}}});
 const newCode=()=>Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');
 function leaveOnline(){clearTimeout(net.retry);clearTimeout(net.wd);try{net.conn&&net.conn.close()}catch(e){}try{net.peer&&net.peer.destroy()}catch(e){}
