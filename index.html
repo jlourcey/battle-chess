@@ -34,7 +34,7 @@ h1{font:900 clamp(21px,5.6vw,32px)/1.05 Cinzel,serif;margin:0;color:var(--gold);
 .tray svg{width:24px;height:24px;margin-right:-7px}
 .player .adv{font-weight:800;color:var(--mute);font-size:14px}
 .player.turn .nm::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-left:7px;box-shadow:0 0 10px var(--gold);vertical-align:middle}
-.frame{padding:clamp(6px,1.8vw,11px);border-radius:14px;background:linear-gradient(145deg,#5a4426,#2a1f12);box-shadow:0 0 0 2px #e8b84a88 inset,0 18px 40px #000a,0 0 60px #e8b84a1c;width:min(100%,calc(100svh - 250px));min-width:min(100%,290px);margin:0 auto}
+.frame{position:relative;padding:clamp(6px,1.8vw,11px);border-radius:14px;background:linear-gradient(145deg,#5a4426,#2a1f12);box-shadow:0 0 0 2px #e8b84a88 inset,0 18px 40px #000a,0 0 60px #e8b84a1c;width:min(100%,calc(100svh - 250px));min-width:min(100%,290px);margin:0 auto}
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:6px;overflow:hidden;touch-action:manipulation}
 .sq{position:relative;border:0;padding:0;margin:0;aspect-ratio:1;cursor:pointer;background:linear-gradient(135deg,#e6dcc2,#c9bc9a)}
 .sq.d{background:linear-gradient(135deg,#727a90,#545b70)}
@@ -112,6 +112,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
 .att{left:4%}.def{right:4%}
 .mid{left:calc(50% - var(--aw)*.65);width:calc(var(--aw)*1.3);bottom:19%}
 .prop,.fx{position:absolute;pointer-events:none}
+#fxl{position:absolute;inset:0;pointer-events:none;z-index:10}
+#fxl .fa svg,#fxl .shard svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 3px #0009)}
+#fxl .fa,#fxl .shard{position:absolute;left:0;top:0}
+#fxl .spark{height:14px;margin:-7px -2px}
 .capt{position:absolute;left:0;right:0;bottom:0;height:clamp(52px,13vh,120px);display:grid;place-items:center;padding:0 16px;text-align:center;font:900 clamp(16px,4.4vw,34px)/1.1 Cinzel,serif;color:var(--gold);text-shadow:0 0 18px #e8b84a66;text-wrap:balance;z-index:7}
 .skip{position:absolute;top:0;right:0;height:clamp(52px,13vh,120px);display:grid;place-items:center;padding:0 16px;color:#ffffff70;font-size:13px;z-index:7}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
@@ -144,12 +148,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
   </header>
   <div id="banner"></div>
   <div class="player" id="pTop"></div>
-  <div class="frame"><div id="board" role="grid" aria-label="Chess board"></div></div>
+  <div class="frame"><div id="board" role="grid" aria-label="Chess board"></div><div id="fxl"></div></div>
   <div class="player" id="pBot"></div>
   <div class="status" id="status" aria-live="polite"></div>
   <div class="bar">
     <button class="btn" id="undoBtn">Undo</button>
-    <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle scenes</button>
+    <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
     <button class="btn" id="leaveBtn" hidden>Leave online game</button>
   </div>
   <p class="hint">Tap a piece, then tap a glowing square. A red square means that move would put your own King in danger. Tap during a battle to skip it.</p>
@@ -202,7 +206,7 @@ function pc(p,face){const k=H[p[0]],h=HOUSES[k],G=`url(#g_${k})`,T=`url(#t_${k})
  const l=(d,w)=>`<path d="${d}" fill="none" stroke="${Z}" stroke-width="${w||1}" stroke-linecap="round" opacity=".55"/>`;
  const st=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c||G}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
  const ci=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f||G}" stroke="${Z}" stroke-width="1.2"/>`;
- const base=t('M14 97q36 7 72 0v-3H14z')+b('M18 94.5V83q32 7 64 0v11.5q-32 7-64 0z')+l('M18 89q32 7 64 0M30 85v4M70 85v4M24 91v4M36 92.5v4M64 92.5v4M76 91v4')+`<ellipse cx="50" cy="83" rx="32" ry="5" fill="${T}" stroke="${Z}" stroke-width="1.3"/>`+shield(h,43.9,84.6,.55);
+ const base=`<ellipse cx="50" cy="95" rx="21" ry="3.4" fill="#000" opacity=".38"/>`;
  let f='';
  if(p[1]=='P')f=b('M42 79v-11h6v11zM52 79v-11h6v11z')+t('M41 79h8v-3h-8zM51 79h8v-3h-8z')+b('M37 69c0-12 4-22 13-22s13 10 13 22z')+l('M40 64h20M41 67h18M45 50v7M55 50v7')+t('M38 58h24v4H38z')
   +st('M39 50q-6 8-3 17',5.5)+st('M61 50q2-8-4-13',5.5)+ci(39,50,4.5,T)+ci(61,50,4.5,T)
@@ -234,7 +238,8 @@ function pc(p,face){const k=H[p[0]],h=HOUSES[k],G=`url(#g_${k})`,T=`url(#t_${k})
   +st('M41.5 42q-2 8 6.5 11.5',5)+st('M58.5 42q2 8-6.5 11.5',5)+`<ellipse cx="41.5" cy="40" rx="5.5" ry="3.8" fill="${T}" stroke="${Z}" stroke-width="1.2"/><ellipse cx="58.5" cy="40" rx="5.5" ry="3.8" fill="${T}" stroke="${Z}" stroke-width="1.2"/>`
   +`<path d="M48.8 56h2.4v19l-1.2 3-1.2-3z" fill="${h.tl}" stroke="${Z}" stroke-width=".9"/>`+t('M44 53.6h12v2.6H44z')+ci(50,51.5,3)+ci(50,47.6,1.6,T)
   +ci(50,30,6)+b('M45 32q5 11 10 0q-5 3-10 0z')+t('M43 26l.5-9 3 4.5 3.5-7 3.5 7 3-4.5.5 9z')+t('M43 24h14v3H43z')+`<circle cx="50" cy="25.5" r="1.2" fill="${h.a}"/><circle cx="46" cy="25.5" r=".8" fill="#fff"/><circle cx="54" cy="25.5" r=".8" fill="#fff"/>`;
- return `<svg viewBox="0 0 100 100"${face?' style="transform:scaleX(-1)"':''}>${base}<g transform="translate(50 84.5) scale(1.08) translate(-50 -79)">${f}</g></svg>`}
+ return `<svg viewBox="0 0 100 100"${face?' style="transform:scaleX(-1)"':''}>${base}<g transform="translate(50 95) scale(1.17) translate(-50 -79)">${f}${shield(h,...EMB[p[1]],.42)}</g></svg>`}
+const EMB={P:[45.4,46.5],N:[49,46],B:[45.4,59],R:[45.4,50],Q:[45.4,60],K:[45.4,41.5]};
 const crest=k=>{const h=HOUSES[k];return `<svg viewBox="-1 -1 24 24">${shield(h,0,0,1)}</svg>`};
 /* ---------- rules engine ---------- */
 const NAMES={P:'Pawn',N:'Knight',B:'Bishop',R:'Rook',Q:'Queen',K:'King'};
@@ -343,7 +348,7 @@ function setStatus(txt){statusEl.classList.remove('check','warn');
  statusEl.textContent=s}
 function canTouch(){if(busy||over)return false;if(mode=='ai'&&S.turn=='b')return false;
  if(mode=='online'&&(!net.live||!net.data||!net.data.seats||!net.data.seats.b||S.turn!=net.side))return false;return true}
-board.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!canTouch())return;
+board.addEventListener('click',e=>{if(fSkip){fSkip();return}const el=e.target.closest('.sq');if(!el||!canTouch())return;
  const i=+el.dataset.sq,t=targets.find(m=>m.to==i);bad=null;
  if(sel>=0&&t){sel=-1;targets=[];play(t);return}
  const pm=sel>=0&&pseudo(S).find(m=>m.from==sel&&m.to==i);
@@ -353,22 +358,103 @@ board.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!can
   sfx.buzz();render();return}
  const p=S.b[i];if(p&&p[0]==S.turn&&i!=sel){sel=i;targets=legal(S).filter(m=>m.from==i);sfx.tick()}else{sel=-1;targets=[]}
  render()});
-function slide(m){const go=(a,b)=>{const to=board.querySelector(`[data-sq="${b}"]`),fr=board.querySelector(`[data-sq="${a}"]`),pe=to&&to.querySelector('svg');if(!pe)return;
-  const r1=fr.getBoundingClientRect(),r2=to.getBoundingClientRect();to.style.zIndex=5;
-  pe.animate([{transform:`translate(${r1.left-r2.left}px,${r1.top-r2.top}px)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,.7,.3,1)'}).finished.then(()=>to.style.zIndex='',()=>{})};
- go(m.from,m.to);if(m.castle=='K')go(m.from+3,m.from+1);if(m.castle=='Q')go(m.from-4,m.from-1)}
+const fxl=$('#fxl'),sqEl=i=>board.querySelector(`[data-sq="${i}"]`);let fSkip=null;
+function sqPos(i){const r=sqEl(i).getBoundingClientRect(),o=fxl.getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,s:r.width}}
+/* gait: keyframes that walk (or gallop) a piece from (x0,y0) to (x1,y1) */
+function gait(t,x0,y0,x1,y1,s,fast){const dist=Math.hypot(x1-x0,y1-y0)/s;
+ if(t=='N'){const h=s*(.55+dist*.18);return{k:[{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x0}px,${y0}px) rotate(-20deg)`,offset:.22},{transform:`translate(${(x0+x1)/2}px,${(y0+y1)/2-h}px) rotate(-8deg)`,offset:.6,easing:'ease-in'},{transform:`translate(${x1}px,${y1}px) rotate(8deg)`,offset:.88},{transform:`translate(${x1}px,${y1}px)`}],d:fast?420:680,n:0}}
+ const n=Math.max(2,Math.round(dist*1.6)),lift=s*(t=='K'?.07:t=='R'?.09:t=='Q'?.05:.12),tilt=t=='K'||t=='R'?9:t=='Q'?3:7,per=fast?95:t=='K'?190:t=='Q'?140:150,k=[];
+ for(let i=0;i<=n*2;i++){const f=i/(n*2),odd=i%2;k.push({transform:`translate(${(x0+(x1-x0)*f).toFixed(1)}px,${(y0+(y1-y0)*f-(odd?lift:0)).toFixed(1)}px) rotate(${odd?((i>>1)%2?tilt:-tilt):0}deg)`,easing:odd?'ease-in':'ease-out'})}
+ return{k,d:Math.min(1300,n*per),n}}
+function feet(t,g){if(muted)return;if(t=='N'){tone(130,g.d*.85/1000,.08,'sine',.35,60);tone(130,g.d*.85/1000+.07,.08,'sine',.3,60);return}
+ for(let i=1;i<=g.n;i++)tone(t=='K'?80:105,i*g.d/g.n/1000-.02,.1,'sine',t=='K'?.4:.22,45)}
+function walk(m){let D=0;const go=(a,b,t)=>{const to=sqEl(b),fr=sqEl(a),pe=to&&to.querySelector('svg');if(!pe)return;
+  const r1=fr.getBoundingClientRect(),r2=to.getBoundingClientRect(),g=gait(t,r1.left-r2.left,r1.top-r2.top,0,0,r2.width);
+  to.style.zIndex=5;pe.style.transformOrigin='50% 92%';pe.animate(g.k,{duration:g.d}).finished.then(()=>to.style.zIndex='',()=>{});feet(t,g);D=Math.max(D,g.d)};
+ go(m.from,m.to,m.piece[1]);if(m.castle=='K')go(m.from+3,m.from+1,'R');if(m.castle=='Q')go(m.from-4,m.from-1,'R');return D}
+/* a capture fought out on the board itself (tap the board to skip) */
+function fight(m){return new Promise(async res=>{const anims=[],waits=[];let skipped=false;
+ const A_=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards',easing:'ease-in-out'},typeof o=='number'?{duration:o}:o));anims.push(a);if(skipped)a.finish();return a.finished.catch(()=>{})};
+ const W=ms=>skipped?Promise.resolve():new Promise(r=>{const t=setTimeout(r,ms);waits.push(()=>{clearTimeout(t);r()})});
+ fSkip=()=>{skipped=true;anims.forEach(a=>{try{a.finish()}catch(e){}});waits.forEach(f=>f())};
+ const att=m.piece,vic=m.cap,t=att[1],vi=m.ep?((m.from&~7)|(m.to&7)):m.to;
+ const P0=sqPos(m.from),PV=sqPos(vi),PE=sqPos(m.to),s=P0.s,dx=PV.x-P0.x,dy=PV.y-P0.y,dist=Math.hypot(dx,dy),ux=dx/dist,uy=dy/dist;
+ const so={x:PV.x-ux*s*.6,y:PV.y-uy*s*.6};
+ const fromSvg=sqEl(m.from).querySelector('svg'),V=sqEl(vi).querySelector('svg'),frame=board.parentNode;
+ fromSvg.style.visibility='hidden';sqEl(vi).style.zIndex=4;V.style.transformOrigin='50% 92%';
+ const A=mk('fa',pc(att),fxl,{width:s+'px',height:s+'px',transformOrigin:'50% 92%',zIndex:3,transform:`translate(${P0.x}px,${P0.y}px)`});
+ let cur={x:P0.x,y:P0.y};
+ const tr=(p,extra)=>`translate(${p.x}px,${p.y}px)${extra?' '+extra:''}`;
+ const moveTo=async(p,fast)=>{const g=gait(t,cur.x,cur.y,p.x,p.y,s,fast);if(!skipped)feet(t,g);cur=p;await A_(A,g.k,{duration:g.d,easing:'linear'})};
+ const cV={x:PV.x+s/2,y:PV.y+s*.5},cA=()=>({x:cur.x+s/2,y:cur.y+s*.45});
+ const fx=(cls,style)=>mk('fx '+cls,'',fxl,Object.assign({zIndex:5},style));
+ setStatus(`${pn(att)} attacks!`);
+ A_(V,Array.from({length:12},(_,i)=>({transform:`translateX(${i%2?-2:2}px)`})).concat([{transform:'none'}]),900);
+ if(t=='P'){await moveTo(so);sfx.slash();
+  await A_(A,[{transform:tr(cur)},{transform:tr(cur,'rotate(-14deg)')},{transform:tr({x:cur.x+ux*s*.25,y:cur.y+uy*s*.25},'rotate(16deg)')}],{duration:300,easing:'ease-in'});
+  const sl=mk('fx',`<svg viewBox="0 0 120 120" width="${s*1.3}" height="${s*1.3}"><path d="M10 100Q40 10 115 20Q55 35 10 100z" fill="#fff" style="filter:drop-shadow(0 0 5px #bfe6ff)"/></svg>`,fxl,{left:cV.x-s*.65+'px',top:cV.y-s*.65+'px',zIndex:6});
+  A_(sl,[{transform:'rotate(-30deg) scale(.6)',opacity:0},{transform:'none',opacity:1,offset:.3},{transform:'rotate(15deg) scale(1.1)',opacity:0}],340)}
+ else if(t=='N'){sfx.neigh();await A_(A,[{transform:tr(cur)},{transform:tr(cur,'rotate(-24deg)')},{transform:tr(cur,'rotate(-24deg)'),offset:.7},{transform:tr(cur)}],520);
+  sfx.gallop();await moveTo({x:PV.x,y:PV.y-s*.08})}
+ else if(t=='B'){sfx.charge();const glow=fx('orb',{left:P0.x+s*.29+'px',top:P0.y+s*.1+'px',width:'20px',height:'20px',margin:'-10px'});
+  await A_(A,[{transform:tr(cur),filter:'none'},{transform:tr(cur,`translateY(${-s*.12}px)`),filter:'drop-shadow(0 0 10px #9fe0ff)'}],500);
+  await A_(glow,[{transform:'scale(0)'},{transform:'scale(1.6)'},{transform:'scale(1.1)'}],450);sfx.zap();
+  const ox=P0.x+s*.29,oy=P0.y+s*.1-s*.12;
+  await A_(glow,[{transform:`translate(0,${-s*.12}px) scale(1.1)`},{transform:`translate(${cV.x-ox}px,${cV.y-oy-s*.12}px) scale(1.7)`}],{duration:Math.min(700,200+dist*.9),easing:'ease-in'});glow.remove();
+  A_(A,[{transform:tr(cur,`translateY(${-s*.12}px)`)},{transform:tr(cur)}],300)}
+ else if(t=='R'){sfx.rumble();A_(frame,Array.from({length:10},(_,i)=>({transform:`translate(${i%2?-2:2}px,0)`})).concat([{transform:'none'}]),600);
+  await A_(A,Array.from({length:9},(_,i)=>({transform:tr(cur,`rotate(${i%2?-4:4}deg)`)})).concat([{transform:tr(cur)}]),560);
+  sfx.whoosh();const back={x:cur.x-ux*s*.15,y:cur.y-uy*s*.15};
+  await A_(A,[{transform:tr(cur)},{transform:tr(back),offset:.25},{transform:tr(so)}],{duration:Math.min(650,260+dist*.5),easing:'cubic-bezier(.6,0,1,1)'});cur=so}
+ else if(t=='Q'){sfx.swell();await A_(A,[{transform:tr(cur),filter:'none'},{transform:tr(cur,`translateY(${-s*.2}px)`),filter:'drop-shadow(0 0 12px #fff6b0)'}],600);
+  const W2=fxl.clientWidth,H2=fxl.clientHeight;
+  for(let i=0;i<3;i++){sfx.zap();const a={x:cur.x+s/2,y:cur.y+s*.15},b={x:cV.x+(Math.random()-.5)*s*.3,y:cV.y+(Math.random()-.5)*s*.3};let pts=`${a.x},${a.y} `;
+   for(let j=1;j<8;j++){const f=j/8;pts+=`${(a.x+(b.x-a.x)*f+(Math.random()-.5)*s*.35).toFixed(0)},${(a.y+(b.y-a.y)*f+(Math.random()-.5)*s*.35).toFixed(0)} `}pts+=`${b.x},${b.y}`;
+   const bo=mk('fx',`<svg width="${W2}" height="${H2}"><polyline points="${pts}" fill="none" stroke="#9fd8ff" stroke-width="${i==2?9:6}" opacity=".45" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${i==2?3:2}" stroke-linejoin="round"/></svg>`,fxl,{left:0,top:0,zIndex:6});
+   await A_(bo,[{opacity:1},{opacity:.2},{opacity:1},{opacity:0}],240);bo.remove()}
+  sfx.thunder();A_(A,[{transform:tr(cur,`translateY(${-s*.2}px)`),filter:'drop-shadow(0 0 12px #fff6b0)'},{transform:tr(cur),filter:'none'}],400)}
+ else{const mid={x:(cur.x+so.x)/2,y:(cur.y+so.y)/2};if(dist>s*1.2){await moveTo(mid)}
+  for(let i=0;i<2;i++){sfx.stomp();A_(frame,[{transform:'translateY(3px)'},{transform:'none'}],160);await A_(A,[{transform:tr(cur)},{transform:tr(cur,`translateY(${-s*.1}px) rotate(${i?-6:6}deg)`)},{transform:tr(cur)}],260)}
+  sfx.whoosh();await A_(A,[{transform:tr(cur)},{transform:tr({x:(cur.x+PV.x)/2,y:(cur.y+PV.y)/2-s*.7},'rotate(-8deg) scale(1.15)'),offset:.55},{transform:tr({x:PV.x,y:PV.y-s*.05},'scale(1.05)')}],{duration:560,easing:'cubic-bezier(.4,0,.9,.6)'});cur={x:PV.x,y:PV.y-s*.05}}
+ /* impact */
+ sfx.boom();
+ A_(frame,Array.from({length:8},(_,i)=>({transform:`translate(${((Math.random()-.5)*2*(8-i)).toFixed(1)}px,${((Math.random()-.5)*2*(8-i)).toFixed(1)}px)`})).concat([{transform:'none'}]),500);
+ const wv=fx('wave',{left:cV.x-s*.8+'px',top:cV.y-s*.8+'px',width:s*1.6+'px',height:s*1.6+'px',borderWidth:'3px'});
+ A_(wv,[{transform:'scale(.1)',opacity:1},{transform:'scale(1)',opacity:0}],{duration:450,easing:'cubic-bezier(.1,.7,.3,1)'});
+ for(let i=0;i<14;i++){const deg=Math.random()*360,r=s*(.5+Math.random()*.9),sp=fx('spark',{left:cV.x+'px',top:cV.y+'px'});
+  A_(sp,[{transform:`rotate(${deg}deg) translateY(0)`,opacity:1},{transform:`rotate(${deg}deg) translateY(${-r}px) scaleY(.3)`,opacity:0}],{duration:380+Math.random()*300,easing:'cubic-bezier(.1,.8,.3,1)'})}
+ await A_(V,[{transform:'none',filter:'brightness(1)'},{transform:`translate(${ux*s*.12}px,${uy*s*.12}px) rotate(${ux>=0?8:-8}deg)`,filter:'brightness(3)'}],120);
+ setStatus(m.ep?`En passant! The ${pn(att)} catches the ${pn(vic)} as it rushes past!`:`${pn(att)} ${VERB[t]} the ${pn(vic)}!`);
+ /* the beaten piece shatters into shards that tumble off and fade */
+ const vsvg=V.outerHTML.replace(/style="[^"]*"/,'');V.style.visibility='hidden';const ps=[],N=3,gr=[];
+ for(let j=0;j<=N;j++){gr[j]=[];for(let i=0;i<=N;i++){const e=i>0&&i<N&&j>0&&j<N;gr[j][i]=[i*100/N+(e?(Math.random()-.5)*14:0),j*100/N+(e?(Math.random()-.5)*14:0)]}}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=gr[j][i],b=gr[j][i+1],c=gr[j+1][i+1],d=gr[j+1][i];
+  for(const tri of[[a,b,d],[b,c,d]]){const sh=mk('shard',vsvg,fxl,{width:s+'px',height:s+'px',zIndex:4,clipPath:`polygon(${tri.map(q=>q[0].toFixed(1)+'% '+q[1].toFixed(1)+'%').join(',')})`});
+   const cx=(tri[0][0]+tri[1][0]+tri[2][0])/3-50,cy=(tri[0][1]+tri[1][1]+tri[2][1])/3-50,ex=(cx/50+ux*.9)*s*(.5+Math.random()*.6),ey=(cy/50+uy*.9)*s*(.4+Math.random()*.5)+s*.25,up=s*(.3+Math.random()*.4),rot=(Math.random()-.5)*720;
+   ps.push(A_(sh,[{transform:tr(PV),opacity:1},{transform:tr({x:PV.x+ex*.45,y:PV.y+ey*.2-up},`rotate(${rot*.4}deg)`),offset:.35,easing:'ease-in'},{transform:tr({x:PV.x+ex,y:PV.y+ey},`rotate(${rot}deg)`),opacity:1,offset:.7},{transform:tr({x:PV.x+ex,y:PV.y+ey},`rotate(${rot}deg)`),opacity:0}],{duration:1100,easing:'linear'}))}}
+ for(let i=0;i<6;i++){const sz=s*(.4+Math.random()*.5),du=fx('du',{left:cV.x-sz/2+'px',top:PV.y+s*.85-sz/2+'px',width:sz+'px',height:sz+'px',zIndex:2});
+  A_(du,[{transform:'scale(.2)',opacity:.9},{transform:`translate(${(Math.random()-.5)*s*1.4}px,${-Math.random()*s*.5}px) scale(2)`,opacity:0}],{duration:800+Math.random()*500,easing:'ease-out'})}
+ await W(380);
+ /* winner steps onto the square and celebrates */
+ if(Math.hypot(cur.x-PE.x,cur.y-PE.y)>2)await moveTo(PE,true);
+ sfx.sting();await A_(A,[{transform:tr(PE)},{transform:tr(PE,`translateY(${-s*.22}px)`)},{transform:tr(PE)}],{duration:380,easing:'ease-out'});
+ for(let i=0;i<6;i++){const a=Math.PI*2*i/6,r=s*.7,sp=fx('sp',{left:PE.x+s/2+'px',top:PE.y+s*.4+'px',width:'14px',height:'14px',margin:'-7px'});
+  A_(sp,[{transform:'scale(0)',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(1) rotate(180deg)`,opacity:0}],{duration:700,easing:'ease-out'})}
+ await Promise.all(ps);await W(150);
+ fSkip=null;anims.forEach(a=>{try{a.cancel()}catch(e){}});fxl.innerHTML='';frame.style.transform='';res()})}
 async function play(m,remote){busy=true;sel=-1;targets=[];bad=null;render();
- if(m.cap&&scenes)await battle(m.piece,m.cap);
+ const fought=m.cap&&scenes;if(fought)await fight(m);
  hist.push({S,caps:{w:caps.w.slice(),b:caps.b.slice()},last,moves:moves.slice()});
  if(m.cap)caps[m.piece[0]].push(m.cap);
- S=make(S,m);last=m;moves.push([m.from,m.to]);render();slide(m);
- if(m.cap&&!scenes)sfx.crash();else sfx.move();
+ S=make(S,m);last=m;moves.push([m.from,m.to]);render();const wd=fought?0:walk(m);
+ if(m.cap&&!scenes)sfx.crash();else if(!fought)setTimeout(sfx.move,Math.max(0,wd-60));
  if(mode=='online'&&!remote)sendMoves();
- if(m.promo){await wait(350);if(scenes)await graduate(m.piece[0])}
+ await wait(wd);
+ if(m.promo){await wait(250);if(scenes)await graduate(m.piece[0])}
  busy=false;render();
  if(checkEnd())return;
  if(mode=='online'&&net.pending){net.pending=false;syncRemote();return}
- if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(450);const mv=aiMove();busy=false;play(mv)}}
+ if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);const mv=aiMove();busy=false;play(mv)}}
 function checkEnd(){const ms=legal(S);let t=null,p='';
  if(!ms.length){if(inCheck(S,S.turn)){const w=opp(S.turn);t='Checkmate!';p=mode=='ai'?(w=='w'?'You beat the computer! Brilliant play!':'The computer wins this time. Try again!'):mode=='online'?(w==net.side?`You win! ${hn(w)} is victorious!`:`${hn(w)} wins this battle. Rematch?`):`${hn(w)} wins the battle!`}else{t='Stalemate';p='Nobody can move, so it is a draw.'}}
  else if(S.half>=100){t='Draw';p='Fifty moves without a capture or pawn move.'}
