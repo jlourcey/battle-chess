@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Max's Battle Chess</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a torch-lit castle game room; playful, dramatic, kid-sized buttons.
+   IDEA: an enchanted stone chess set where every capture is a duel on a stage.
+   PICTURE: the board itself, framed in carved wood and gold; full-screen battle arena for captures.
+   COLOUR and TYPE: midnight stone + candle gold; each house brings its own colours. Cinzel for engraved titles, Alegreya Sans for text.
+   LAYOUT: title row, board first, status and trays, controls; scenes and dialogs overlay the screen. */
+:root{color-scheme:dark;--bg:#12162a;--ink:#f3ecda;--mute:#b4b0c4;--gold:#e8b84a;--panel:#1d2238;--line:#e8b84a55}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(120% 70% at 50% 0%,#2c3158 0%,#141830 55%,#0a0c17 100%) fixed;color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;min-height:100svh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:10px 12px 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px}
+h1{font:900 clamp(21px,5.6vw,32px)/1.05 Cinzel,serif;margin:0;color:var(--gold);text-shadow:0 2px 0 #000a,0 0 18px #e8b84a40}
+.ib{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:22px;height:22px}
+.hrow{display:flex;gap:6px}
+#banner{display:none;margin:0 0 8px;padding:10px 14px;border-radius:12px;background:#2a2340;border:1px solid var(--line);text-align:center}
+#banner.on{display:block}
+#banner b{font:900 26px/1.1 Cinzel,serif;color:var(--gold);letter-spacing:.12em}
+.player{display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 4px}
+.player .nm{font:700 15px/1.1 Cinzel,serif;white-space:nowrap}
+.player .tray{display:flex;flex-wrap:wrap;flex:1}
+.tray svg{width:24px;height:24px;margin-right:-7px}
+.player .adv{font-weight:800;color:var(--mute);font-size:14px}
+.player.turn .nm::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-left:7px;box-shadow:0 0 10px var(--gold);vertical-align:middle}
+.frame{position:relative;padding:clamp(6px,1.8vw,11px);border-radius:14px;background:linear-gradient(145deg,#5a4426,#2a1f12);box-shadow:0 0 0 2px #e8b84a88 inset,0 18px 40px #000a,0 0 60px #e8b84a1c;width:min(100%,calc(100svh - 250px));min-width:min(100%,290px);margin:0 auto}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:6px;overflow:hidden;touch-action:manipulation}
+.sq{position:relative;border:0;padding:0;margin:0;aspect-ratio:1;cursor:pointer;background:linear-gradient(135deg,#e6dcc2,#c9bc9a)}
+.sq.d{background:linear-gradient(135deg,#727a90,#545b70)}
+.sq svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none;filter:drop-shadow(0 3px 2px #0008);z-index:1}
+.sq.last::after{content:"";position:absolute;inset:0;background:#f5d76e4d}
+.sq.sel::after{content:"";position:absolute;inset:0;background:#e8b84a70;box-shadow:inset 0 0 0 3px #ffd970}
+.sq.chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ff3b2fdd,#ff3b2f00 72%)}
+.sq.bad::after{content:"";position:absolute;inset:0;background:#d6271acc;z-index:2;animation:pz .5s}
+.sq.bad::before{content:"¹5";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:900 clamp(20px,6vw,38px)/1 sans-serif;z-index:3;text-shadow:0 2px 3px #000a}
+.sq.thr::after{content:"";position:absolute;inset:2%;border-radius:50%;box-shadow:inset 0 0 0 4px #ff3b2f,0 0 14px #ff3b2f;z-index:2;animation:pl .8s infinite alternate}
+@keyframes pz{0%,40%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}@keyframes pl{to{box-shadow:inset 0 0 0 4px #ff3b2f80,0 0 4px #ff3b2f}}
+.sq.bad .co{display:none}
+.status.warn{color:#ff8a7a}
+.sq.mv::before{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:#1a1d2bb3;z-index:2}
+.sq.cap::before{content:"";position:absolute;inset:3%;border-radius:50%;box-shadow:inset 0 0 0 4px #d63a2ccc;z-index:2}
+.co{position:absolute;font:800 clamp(8px,2vw,11px)/1 "Alegreya Sans",sans-serif;opacity:.7;z-index:3;pointer-events:none}
+.co.f{right:3px;bottom:2px}.co.r{left:3px;top:3px}
+.sq .co{color:#545b70}.sq.d .co{color:#e6dcc2}
+.status{text-align:center;font:700 clamp(17px,4.4vw,21px)/1.25 Cinzel,serif;margin:8px 0 2px;min-height:27px}
+.status.check{color:#ff9a8a}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:center}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.go{background:linear-gradient(#f1c95e,#c9952c);color:#2a1a05;border-color:#ffe39a}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offset:2px}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
+.tog i{width:34px;height:20px;border-radius:10px;background:#444a63;position:relative;transition:.2s}
+.tog i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.tog[aria-pressed=true] i{background:var(--gold)}.tog[aria-pressed=true] i::after{left:16px}
+.hint{color:var(--mute);font-size:14px;text-align:center;margin:12px 0 0}
+/* dialogs */
+.modal{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:16px;background:#05060ccc;backdrop-filter:blur(3px);overflow:auto}
+.modal.on{display:grid}
+.card{width:min(100%,460px);background:linear-gradient(#232946,#171b30);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 60px #000c}
+.card h2{font:900 26px/1.1 Cinzel,serif;color:var(--gold);margin:0 0 12px;text-align:center}
+.lbl{margin:14px 0 6px;font-weight:800;color:var(--mute);font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#14182b;font-weight:800;cursor:pointer;padding:4px 6px;line-height:1.1}
+.seg button[aria-pressed=true]{background:var(--gold);color:#241604;border-color:#ffe39a}
+.houses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.house{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 10px;border-radius:12px;border:2px solid transparent;background:var(--hb);cursor:pointer;font-weight:800;text-align:left;color:#fff;text-shadow:0 1px 2px #000a}
+.house svg{width:30px;height:34px;flex:none}
+.house[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--gold),0 0 16px var(--gold)}
+.house:disabled{opacity:.3;cursor:default}
+.join{display:flex;gap:6px;margin-top:8px}
+.join input{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0f1222;padding:0 12px;font-size:20px;letter-spacing:.3em;text-transform:uppercase;font-weight:800;text-align:center}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.note.err{color:#ff9a8a}
+.go.wide{width:100%;margin-top:16px;font-size:18px;min-height:52px}
+#endm .card{text-align:center}
+#endm p{font-size:18px;margin:0 0 14px}
+.prop,.fx{position:absolute;pointer-events:none}
+#fxl{position:absolute;inset:0;pointer-events:none;z-index:10}
+#fxl .fa svg,#fxl .shard svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 3px #0009)}
+#fxl .fa,#fxl .shard{position:absolute;left:0;top:0}
+#fxl .spark{height:14px;margin:-7px -2px}
+.orb{width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(#fff,#9fe0ff 35%,#3a7bff 65%,#3a7bff00 72%);box-shadow:0 0 36px 12px #6ab4ffaa}
+.sp{width:24px;height:24px;margin:-12px;background:#fff6c8;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 6px #ffd76a)}
+.du{border-radius:50%;background:radial-gradient(#cfc8b8aa,#cfc8b800 70%)}
+.cf{top:-20px;width:10px;height:15px;border-radius:2px}
+.wave{border-radius:50%;border:5px solid #fff;box-shadow:0 0 30px #fff,inset 0 0 20px #fff}
+.spark{width:4px;height:26px;margin:-13px -2px;border-radius:2px;background:linear-gradient(#fff,#ffcf5a 50%,#ff6a1f00)}
+.streak{height:3px;border-radius:2px;background:linear-gradient(90deg,#fff0,#ffffffcc,#fff0)}
+/* ---------- additions: armies, battle juice, end drama, teach mode ---------- */
+.frame{position:relative}
+#ov{position:absolute;inset:0;pointer-events:none;z-index:12}
+.hp{position:absolute;left:0;top:0;width:clamp(34px,9vw,52px);height:7px;border-radius:5px;background:#0009;border:1px solid #ffffff90;overflow:hidden;box-shadow:0 1px 4px #000a;transform:translate(-50%,-100%)}
+.hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#33c45e,#a6ee78);transition:width .25s}
+.hp.lo i{background:linear-gradient(90deg,#e23b25,#ff9a5a)}
+.bub{position:absolute;left:0;top:0;max-width:150px;width:max-content;padding:5px 9px;background:#fffdf3;color:#1d1626;border-radius:12px;font:800 13px/1.15 "Alegreya Sans",sans-serif;text-align:center;box-shadow:0 3px 10px #0008;transform:translate(-50%,-100%);animation:bub .25s ease-out}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fffdf3}
+.bub.def{background:#e6e0f2;font-style:italic}.bub.def::after{border-top-color:#e6e0f2}
+@keyframes bub{from{opacity:0;scale:.6}}
+#ann{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;padding:10px;z-index:14}
+#ann span{font:900 clamp(30px,9vw,60px)/1.05 Cinzel,serif;color:#fff;letter-spacing:.04em;animation:ann 1.7s ease-out forwards;text-shadow:0 3px 0 #000,0 0 24px #000}
+#ann .chk{color:#ff5a45;text-shadow:0 3px 0 #000,0 0 30px #ff2a1a}
+#ann .win{color:var(--gold);text-shadow:0 3px 0 #000,0 0 30px #ffb030}
+@keyframes ann{0%{opacity:0;transform:scale(2.2)}12%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.1)}}
+.sq.chk::after{animation:chk .7s infinite alternate}
+@keyframes chk{from{opacity:.55}to{opacity:1;box-shadow:inset 0 0 0 4px #ff3b2f}}
+.sq.hf::after{content:"";position:absolute;inset:0;background:#4fe08a55;box-shadow:inset 0 0 0 3px #5cff8a}
+.sq.ht::before{content:"";position:absolute;inset:8%;border-radius:50%;box-shadow:inset 0 0 0 4px #5cff8a,0 0 12px #5cff8a;z-index:2}
+.deb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.player .cr{width:26px;height:26px;display:inline-block;flex:none}
+.player .cr svg{width:100%;height:100%}
+.grave{display:flex;flex-wrap:wrap;align-items:center;flex:1}
+.grave em{font:italic 700 12px/1 "Alegreya Sans";color:var(--mute);margin-right:6px}
+.grave svg{width:24px;height:24px;margin-right:-7px;opacity:.85}
+.score{text-align:center;font-weight:800;color:var(--mute);font-size:14px;margin-top:4px}
+.tip{text-align:center;color:#bfe9c8;font-weight:700;font-size:15px;margin:2px 6px 0}
+.tip:empty{display:none}
+.hintb{background:#1f3a2a;border-color:#5cff8a88}
+.names{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+.names input,.names select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0f1222;padding:0 10px;font-weight:700;color:var(--ink)}
+.names select{padding:0 6px}
+.tog.wide{width:100%;justify-content:center;margin-top:14px}
+.houses{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.house{min-height:46px;font-size:14px;padding:4px 8px}
+.house svg{width:26px;height:30px}
+.rc{display:grid;gap:6px;margin:0 0 14px;text-align:left}
+.rr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding:8px 12px;border-radius:10px;background:#0f1222;border:1px solid var(--line)}
+.rr b{font:700 13px/1.2 Cinzel,serif;color:var(--gold)}
+.rr span{font-weight:700}
+.cf{position:fixed;z-index:70;pointer-events:none}
+/* wall torches on the frame corners; they flare when a battle is won */
+.tch{position:absolute;top:-6px;width:10px;height:22px;z-index:13;pointer-events:none}
+.tch.l{left:-3px}.tch.r{right:-3px}
+.tch::before{content:"";position:absolute;left:2px;top:9px;width:6px;height:13px;border-radius:2px;background:linear-gradient(#8a6334,#3a2714)}
+.tch::after{content:"";position:absolute;left:-3px;top:-6px;width:16px;height:18px;border-radius:50% 50% 45% 45%;transform-origin:50% 100%;background:radial-gradient(circle at 50% 70%,#fff3b0,#ffb52e 35%,#ff5a1f 60%,#ff5a1f00 72%);animation:fl .18s infinite alternate}
+.tch.flare::after{animation:flare .9s ease-out 3}
+@keyframes fl{to{transform:scale(1.1,.92)}}
+@keyframes flare{0%{transform:scale(1)}30%{transform:scale(2.6,3.2);filter:brightness(1.5) drop-shadow(0 0 10px #ffb52e)}100%{transform:scale(1)}}
+.ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffcf5a;box-shadow:0 0 6px #ff8a1f;pointer-events:none;z-index:13}
+.fa .inn{position:absolute;inset:0}
+.fa .inn>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 3px #0009)}
+.wp{position:absolute;pointer-events:none}
+.wp svg{display:block;width:100%;height:100%;overflow:visible}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<div class="wrap">
+  <header>
+    <h1>Max's Battle Chess</h1>
+    <div class="hrow">
+      <button class="ib" id="soundBtn" aria-label="Sound on" title="Sound"></button>
+      <button class="ib" id="newBtn" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <div class="player" id="pTop"></div>
+  <div class="frame"><div id="board" role="grid" aria-label="Chess board"></div><div id="fxl"></div><div id="ov"></div><div id="ann" aria-live="assertive"></div><i class="tch l" id="tchL"></i><i class="tch r" id="tchR"></i></div>
+  <div class="player" id="pBot"></div>
+  <div class="score" id="score"></div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="tip" id="tip" aria-live="polite"></div>
+  <div class="bar">
+    <button class="btn go" id="overBtn" hidden>Results</button>
+    <button class="btn hintb" id="hintBtn" hidden>💡 Hint</button>
+    <button class="btn" id="undoBtn">Undo</button>
+    <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
+    <button class="btn" id="leaveBtn" hidden>Leave online game</button>
+  </div>
+  <p class="hint">Eleven armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="3d.html" style="color:var(--gold)">Play in 3D</a></p>
+</div>
+<div class="modal" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupT"><div class="card">
+  <h2 id="setupT">Choose your battle</h2>
+  <div class="seg" id="modeSeg">
+    <button data-m="local">Pass &amp; play</button><button data-m="ai">Vs computer</button><button data-m="online">Two phones</button>
+  </div>
+  <p class="lbl" id="l1">Player 1 army (moves first)</p><div class="houses" id="h1"></div>
+  <p class="lbl" id="n1l">Player 1 warriors (optional)</p>
+  <div class="names"><input id="k1" maxlength="18" placeholder="King’s name" aria-label="Player 1 King name"><input id="c1" maxlength="18" placeholder="Champion" aria-label="Player 1 Champion name"><select id="t1" aria-label="Player 1 Champion piece"></select></div>
+  <div id="p2box"><p class="lbl" id="l2">Player 2 army</p><div class="houses" id="h2"></div>
+  <p class="lbl" id="n2l">Player 2 warriors (optional)</p>
+  <div class="names"><input id="k2" maxlength="18" placeholder="King’s name" aria-label="Player 2 King name"><input id="c2" maxlength="18" placeholder="Champion" aria-label="Player 2 Champion name"><select id="t2" aria-label="Player 2 Champion piece"></select></div>
+  <p class="note">The Champion is that piece on the King’s side of the board.</p></div>
+  <button class="tog wide" id="teachTog" aria-pressed="false"><i></i>Teach mode — hints and piece tips</button>
+  <div id="lvlBox"><p class="lbl">Computer strength</p><div class="seg" id="lvlSeg"><button data-l="1">Easy</button><button data-l="2">Medium</button><button data-l="3">Hard</button></div></div>
+  <div id="onBox">
+    <button class="btn go wide" id="createBtn">Create a game</button>
+    <p class="lbl">…or join a game with its code</p>
+    <div class="join"><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Game code" placeholder="CODE"><button class="btn" id="joinBtn">Join</button></div>
+    <p class="note" id="onNote"></p>
+  </div>
+  <button class="btn go wide" id="startBtn">Start the battle</button>
+  <button class="btn wide" id="closeSetup" style="width:100%;margin-top:8px">Back to the board</button>
+</div></div>
+
+<div class="modal" id="endm" role="dialog" aria-modal="true"><div class="card">
+  <h2 id="endT">Checkmate!</h2><p id="endP"></p>
+  <div class="rc" id="rc"></div>
+  <div class="bar"><button class="btn go" id="againBtn">Rematch</button><button class="btn go" id="swapBtn">Switch sides</button><button class="btn" id="newGameBtn">New game</button><button class="btn" id="viewBtn">See the board</button></div>
+</div></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+%%JS%%
+}
+</script>
+</body></html>
