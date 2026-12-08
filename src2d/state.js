@@ -71,6 +71,16 @@ const tip=t=>{$('#tip').textContent=t||''};
 function canTouch(){if(busy||over)return false;if(mode=='ai'&&S.turn=='b')return false;
  if(mode=='online'&&(!net.live||!net.data||!net.data.seats||!net.data.seats.b||S.turn!=net.side))return false;return true}
 const HOW={P:'marches forward one square (two on its first move) and captures one square diagonally.',N:'moves in an L shape, and can jump over other pieces.',B:'slides any distance diagonally.',R:'slides any distance straight up, down, left or right.',Q:'slides any distance in a straight line or a diagonal — the strongest piece!',K:'steps one square in any direction. Keep him safe!'};
+/* ---------- safeguard: the pieces drawn on the board must always match the game ---------- */
+const SQN=s=>'abcdefgh'[s&7]+(8-(s>>3));
+function checkBoard(where,fix=true){const bad=[];
+ for(const c of'wb'){const n=S.b.filter(p=>p==c+'K').length;if(n!=1)bad.push(`the game has ${n} ${hn(c)} Kings`)}
+ board.querySelectorAll('.sq').forEach(el=>{const i=+el.dataset.sq,p=S.b[i];
+  const want=SQN(i)+(p?' '+hn(p[0])+' '+NAMES[p[1]]:'');if(el.getAttribute('aria-label')!==want)bad.push(`${SQN(i)}: game has ${p||'nothing'}, board shows "${el.getAttribute('aria-label')}"`)});
+ if(bad.length){console.warn(`Board check after ${where}: `+bad.join(' | '));if(fix)render()}
+ return bad}
+let chkT=0;
+function settle(where){if(busy)return;checkBoard(where);clearTimeout(chkT);const n=moves.length;chkT=setTimeout(()=>{if(!busy&&moves.length==n)checkBoard(where+' (a moment later)')},2600)}
 let fSkip=null;
 board.addEventListener('click',e=>{AC();if(fSkip){fSkip();return}const el=e.target.closest('.sq');if(!el||!canTouch())return;
  const i=+el.dataset.sq,t=targets.find(m=>m.to==i);bad=null;

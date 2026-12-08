@@ -601,6 +601,16 @@ const tip=t=>{$('#tip').textContent=t||''};
 function canTouch(){if(busy||over)return false;if(mode=='ai'&&S.turn=='b')return false;
  if(mode=='online'&&(!net.live||!net.data||!net.data.seats||!net.data.seats.b||S.turn!=net.side))return false;return true}
 const HOW={P:'marches forward one square (two on its first move) and captures one square diagonally.',N:'moves in an L shape, and can jump over other pieces.',B:'slides any distance diagonally.',R:'slides any distance straight up, down, left or right.',Q:'slides any distance in a straight line or a diagonal — the strongest piece!',K:'steps one square in any direction. Keep him safe!'};
+/* ---------- safeguard: the pieces drawn on the board must always match the game ---------- */
+const SQN=s=>'abcdefgh'[s&7]+(8-(s>>3));
+function checkBoard(where,fix=true){const bad=[];
+ for(const c of'wb'){const n=S.b.filter(p=>p==c+'K').length;if(n!=1)bad.push(`the game has ${n} ${hn(c)} Kings`)}
+ board.querySelectorAll('.sq').forEach(el=>{const i=+el.dataset.sq,p=S.b[i];
+  const want=SQN(i)+(p?' '+hn(p[0])+' '+NAMES[p[1]]:'');if(el.getAttribute('aria-label')!==want)bad.push(`${SQN(i)}: game has ${p||'nothing'}, board shows "${el.getAttribute('aria-label')}"`)});
+ if(bad.length){console.warn(`Board check after ${where}: `+bad.join(' | '));if(fix)render()}
+ return bad}
+let chkT=0;
+function settle(where){if(busy)return;checkBoard(where);clearTimeout(chkT);const n=moves.length;chkT=setTimeout(()=>{if(!busy&&moves.length==n)checkBoard(where+' (a moment later)')},2600)}
 let fSkip=null;
 board.addEventListener('click',e=>{AC();if(fSkip){fSkip();return}const el=e.target.closest('.sq');if(!el||!canTouch())return;
  const i=+el.dataset.sq,t=targets.find(m=>m.to==i);bad=null;
@@ -934,20 +944,24 @@ function promote(m){return new Promise(async res=>{const anims=[],waits=[];SKIP=
 
 /* ---------- playing a move ---------- */
 const winTxt=c=>NM[c].k?`${NM[c].k} and the ${hn(c)} win!`:pl(hn(c),"wins!","win!");
-async function play(m,remote){busy=true;sel=-1;targets=[];bad=null;hintMv=null;tip('');render();
+let gen=0;
+async function play(m,remote){const g=gen;busy=true;sel=-1;targets=[];bad=null;hintMv=null;tip('');render();
  const deb0=DEB.slice(),fought=m.cap&&scenes;if(fought)await fight(m);
+ if(g!==gen)return;
+ if(S.b[m.from]!==m.piece){console.warn(`Board check: refused a ${m.piece} move from ${SQN(m.from)} because that square now holds ${S.b[m.from]||'nothing'}`);busy=false;render();settle('a refused move');return}
  commit(m);hist[hist.length-1].deb=deb0;
  if(m.cap&&!fought){addDebris(m.ep?((m.from&~7)|(m.to&7)):m.to,m.cap,3)}
  render();const wd=fought?0:walk(m);
  if(m.cap&&!scenes){sfx.crash();smp('thud',.6)}else if(!fought)setTimeout(()=>{sfx.move();smp(rnd(['cloth1','cloth2']),.3)},Math.max(0,wd-60));
  if(mode=='online'&&!remote)sendMoves();
- await wait(wd);
+ await wait(wd);if(g!==gen)return;
  if(m.promo&&scenes)await promote(m);
- busy=false;render();
+ if(g!==gen)return;
+ busy=false;render();settle('a move');
  if(checkEnd())return;
  if(inCheck(S,S.turn)){announce('CHECK!','chk',1500);sfx.horn()}
  if(mode=='online'&&net.pending){net.pending=false;syncRemote();return}
- if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);const mv=aiMove();busy=false;play(mv)}}
+ if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);if(g!==gen)return;const mv=aiMove();busy=false;if(mv)play(mv)}}
 function confetti(n){const cols=['#f4c64f','#e8594a','#5b9ad0','#8fd487','#b89cec','#fff'];
  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.top='-20px';c.style.width='10px';c.style.height='15px';c.style.borderRadius='2px';c.style.background=cols[i%cols.length];document.body.appendChild(c);
   c.animate([{transform:'translateY(0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*160}px,${innerHeight+60}px) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1400,delay:Math.random()*600,easing:'cubic-bezier(.2,.6,.5,1)'}).finished.then(()=>c.remove(),()=>c.remove())}}
@@ -985,10 +999,11 @@ function reportRows(){const rows=[],cnt={};let mvp=null,mx=0;
  else if(log.length){const l=log[log.length-1];rows.push(['Longest Survivor',`${cap1(theName(l.v,l.vp))} held out until move ${moveNo(l.n)}`])}
  else rows.push(['Longest Survivor','Everyone survived!']);
  rows.push(['Battles fought',String(log.length)]);return rows}
-function resetGame(){bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;endInfo=null;hintMv=null;clearTimeout(endInfoT);
- pid=initIds();log=[];danger={};clearDebris();clearOV();tip('');$('#endm').classList.remove('on');render()}
+function resetGame(){gen++;if(busy&&fSkip)fSkip();
+ bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;endInfo=null;hintMv=null;clearTimeout(endInfoT);
+ pid=initIds();log=[];danger={};clearDebris();clearOV();tip('');$('#endm').classList.remove('on');render();settle('a new game')}
 $('#undoBtn').onclick=()=>{if(busy||!hist.length||mode=='online')return;let n=mode=='ai'?(S.turn=='w'?2:1):1;
- while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves;pid=h.pid;log=h.log;danger=h.danger;DEB=h.deb||[]}over=false;endInfo=null;sel=-1;targets=[];hintMv=null;tip('');render()};
+ while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves;pid=h.pid;log=h.log;danger=h.danger;DEB=h.deb||[]}over=false;endInfo=null;sel=-1;targets=[];hintMv=null;tip('');render();settle('undo')};
 /* ---------- teach mode: a hint button and piece tips ---------- */
 function style(m){const t=m.piece[1],back=(m.from>>3)==(m.piece[0]=='w'?7:0),f=m.to&7;if(m.cap)return 0;if((t=='N'||t=='B')&&back)return 16;if(t=='P'&&f>=2&&f<=5)return 10;if(m.castle)return 20;if(t=="K"||t=="R")return -12;if(t=='Q'&&hist.length<10)return -5;if(t=='P'&&(f==0||f==7))return -3;return 0}
 function findHint(){const ms=legal(S);let best=null,bv=-1e9;
@@ -1117,13 +1132,13 @@ function syncRemote(){const d=net.data;if(!d)return;const rm=(Array.isArray(d.mo
  play(m,true)}
 function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(m);return true}
 function rebuild(rm){$('#endm').classList.remove('on');S=fresh();hist=[];caps={w:[],b:[]};moves=[];last=null;over=false;endInfo=null;sel=-1;targets=[];pid=initIds();log=[];danger={};hintMv=null;clearDebris();
- for(const mv of rm)if(!applySilent(mv))break;render();checkEnd(true)}
+ for(const mv of rm)if(!applySilent(mv))break;render();settle('syncing with the other phone');checkEnd(true)}
 
 /* ---------- start ---------- */
 syncToggles();render();
 if(store.online&&store.online.code&&window.Peer){const o=store.online;if(o.role=='host'){pick.w=(o.houses&&o.houses.w)||pick.w;hostGame(o.code,o)}else joinGame(o.code,o.house,true)}
 else if(!store.seen){store.seen=1;save();setTimeout(openSetup,300)}
-window._bc={play,legal:()=>legal(S),get S(){return S},set S(v){S=v;busy=false;sel=-1;targets=[];pid=initIds();render()},armies:(w,b)=>{H={w,b};resetGame()},report:reportRows,names:n=>{NM=normNames(n)},teach:v=>{teach=v;render()},get pid(){return pid},skip:()=>fSkip&&fSkip(),get busy(){return busy},get over(){return over},deb:()=>DEB.length};
+window._bc={play,legal:()=>legal(S),get S(){return S},set S(v){S=v;busy=false;sel=-1;targets=[];pid=initIds();render()},armies:(w,b)=>{H={w,b};resetGame()},report:reportRows,names:n=>{NM=normNames(n)},teach:v=>{teach=v;render()},get pid(){return pid},skip:()=>fSkip&&fSkip(),get busy(){return busy},get over(){return over},deb:()=>DEB.length,check:checkBoard};
 
 }
 </script>

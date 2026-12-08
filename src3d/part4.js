@@ -1,22 +1,26 @@
 /* ---------- playing a move ---------- */
 const winTxt=c=>NM[c].k?`${NM[c].k} and the ${hn(c)} win!`:pl(hn(c),"wins!","win!");
-async function play(m,remote){busy=true;sel=-1;targets=[];bad=null;hintMv=null;tip('');render();
+let gen=0;
+async function play(m,remote){const g=gen;busy=true;sel=-1;targets=[];bad=null;hintMv=null;tip('');render();
  const A=figs[m.from],vi=m.ep?((m.from&~7)|(m.to&7)):m.to,V=m.cap?figs[vi]:null;
  if(A){if(m.cap&&scenes&&V)await fight(m,A,V,vi);
   else{const p=sqPos(m.to),jobs=[walkTo(A,p.x,p.z,{hop:A.t=='N'&&A.Hs?.55:0}).then(()=>{if(V){smp('thud',.6);smokeAt(sqPos(vi),4,'#b8ad98',.3,.4,.4);const s0=V.s0;return tw(250,k=>V.root.scale.setScalar(s0*(1-k)+.001)).then(()=>removeFig(V))}}).then(()=>turnTo(A,homeRot(A.c)))];
    if(m.castle){const rs=m.castle=='K'?m.from+3:m.from-4,rt=m.castle=='K'?m.from+1:m.from-1,Rf=figs[rs];if(Rf){const q=sqPos(rt);jobs.push(walkTo(Rf,q.x,q.z).then(()=>turnTo(Rf,homeRot(Rf.c))));delete figs[rs];figs[rt]=Rf;Rf.sq=rt}}
    await Promise.all(jobs)}}
+ if(g!==gen)return;
+ if(S.b[m.from]!==m.piece){console.warn(`Board check: refused a ${m.piece} move from ${SQN(m.from)} because that square now holds ${S.b[m.from]||'nothing'}`);busy=false;render();settle('a refused move');return}
  if(V){if(V.root.parent)removeFig(V);delete figs[vi]}
  if(A){delete figs[m.from];figs[m.to]=A;A.sq=m.to}
  commit(m);render();
  if(!m.cap)smp(rnd(['cloth1','cloth2']),.3);
  if(mode=='online'&&!remote)sendMoves();
  if(m.promo&&A&&scenes)await promote(m.to,A,m.piece[0]);
- busy=false;render();
+ if(g!==gen)return;
+ busy=false;render();settle('a move');
  if(checkEnd())return;
  if(inCheck(S,S.turn)){announce('CHECK!','chk',1500);sfx.horn()}
  if(mode=='online'&&net.pending){net.pending=false;syncRemote();return}
- if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);const mv=aiMove();busy=false;play(mv)}}
+ if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);if(g!==gen)return;const mv=aiMove();busy=false;if(mv)play(mv)}}
 function confetti(n){const cols=['#f4c64f','#e8594a','#5b9ad0','#8fd487','#b89cec','#fff'];
  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];document.body.appendChild(c);
   c.animate([{transform:'translateY(0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*160}px,${innerHeight+60}px) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1400,delay:Math.random()*600,easing:'cubic-bezier(.2,.6,.5,1)'}).finished.then(()=>c.remove(),()=>c.remove())}}
@@ -49,10 +53,12 @@ function reportRows(){const rows=[],cnt={};let mvp=null,mx=0;
  else if(log.length){const l=log[log.length-1];rows.push(['Longest Survivor',`${cap1(theName(l.v,l.vp))} held out until move ${moveNo(l.n)}`])}
  else rows.push(['Longest Survivor','Everyone survived!']);
  rows.push(['Battles fought',String(log.length)]);return rows}
-function resetGame(){bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;endInfo=null;hintMv=null;
- pid=initIds();log=[];danger={};clearDebris();clearOV();tip('');$('#endm').classList.remove('on');render()}
+function resetGame(){gen++;if(busy){skipAll();setTimeout(()=>{SKIP=false;skipFn=null},0)}
+ for(const s in figs)removeFig(figs[s]);figs={};for(const o of[...scene.children])if(o.userData.fig)scene.remove(o);
+ bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;endInfo=null;hintMv=null;
+ pid=initIds();log=[];danger={};clearDebris();clearOV();tip('');$('#endm').classList.remove('on');render();settle('a new game')}
 $('#undoBtn').onclick=()=>{if(busy||!hist.length||mode=='online')return;let n=mode=='ai'?(S.turn=='w'?2:1):1;
- while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves;pid=h.pid;log=h.log;danger=h.danger}over=false;endInfo=null;sel=-1;targets=[];hintMv=null;tip('');render()};
+ while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves;pid=h.pid;log=h.log;danger=h.danger}over=false;endInfo=null;sel=-1;targets=[];hintMv=null;tip('');render();settle('undo')};
 /* ---------- teach mode: a hint button and piece tips ---------- */
 function style(m){const t=m.piece[1],back=(m.from>>3)==(m.piece[0]=='w'?7:0),f=m.to&7;if(m.cap)return 0;if((t=='N'||t=='B')&&back)return 16;if(t=='P'&&f>=2&&f<=5)return 10;if(m.castle)return 20;if(t=="K"||t=="R")return -12;if(t=='Q'&&hist.length<10)return -5;if(t=='P'&&(f==0||f==7))return -3;return 0}
 function findHint(){const ms=legal(S);let best=null,bv=-1e9;

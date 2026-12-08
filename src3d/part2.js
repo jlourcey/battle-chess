@@ -50,6 +50,20 @@ function makeFig(p,sq){const c=p[0],k=H[c],t=p[1],A=ARMIES[k],b=BUILD[t](A,k);
 function removeFig(f){scene.remove(f.root);if(f.R.gem)f.R.gem.material.dispose()}
 function syncFigs(){for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(f&&(f.p!==p||f.army!==H[f.c])){removeFig(f);delete figs[s]}if(p&&!figs[s])figs[s]=makeFig(p,s)}
  for(const s in figs){const f=figs[s],q=sqPos(+s);f.sq=+s;f.root.position.set(q.x,0,q.z);f.root.rotation.set(0,homeRot(f.c),0);f.root.scale.setScalar(f.s0);f.walk=0;f.lockR=f.lockL=0;pose(f,0,0);restArms(f,1)}}
+/* ---------- safeguard: the figures on the board must always match the game ---------- */
+const SQN=s=>'abcdefgh'[s&7]+(8-(s>>3));
+function checkBoard(where,fix=true){const bad=[];
+ for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(!p&&!f)continue;
+  if(!p||!f||f.p!==p){bad.push(`${SQN(s)}: game has ${p||'nothing'}, board shows ${f?f.p:'nothing'}`);continue}
+  const q=sqPos(s),d=Math.hypot(f.root.position.x-q.x,f.root.position.z-q.z);
+  if(d>.1||f.sq!==s)bad.push(`${SQN(s)}: ${p} is drawn ${d.toFixed(2)} squares away from its square`)}
+ const live=new Set(Object.values(figs).map(f=>f.root));
+ for(const o of scene.children)if(o.userData.fig&&!live.has(o))bad.push(`a stray ${o.userData.fig.p} figure is still on the board`);
+ if(bad.length){console.warn(`Board check after ${where}: `+bad.join(' | '));
+  if(fix){for(const o of[...scene.children])if(o.userData.fig&&!live.has(o))scene.remove(o);syncFigs()}}
+ return bad}
+let chkT=0;
+function settle(where){if(busy)return;checkBoard(where);clearTimeout(chkT);const n=moves.length;chkT=setTimeout(()=>{if(!busy&&moves.length==n)checkBoard(where+' (a moment later)')},2600)}
 function restArms(f,k){const R=f.R;for(const s of['L','R']){if(R['sh'+s])R['sh'+s].rotation.x=lerp(R['sh'+s].rotation.x,R.rest['sh'+s]||0,k);if(R['el'+s])R['el'+s].rotation.x=lerp(R['el'+s].rotation.x,R.rest['el'+s]||0,k)}for(const s of['L','R'])if(R['sh'+s]&&R.rest['z'+s]!=null)R['sh'+s].rotation.z=lerp(R['sh'+s].rotation.z,R.rest['z'+s],k);
  if(R.torso){R.torso.rotation.x=lerp(R.torso.rotation.x,0,k);R.torso.rotation.y=lerp(R.torso.rotation.y,0,k)}if(R.body&&f.t=='R'){R.body.rotation.x=lerp(R.body.rotation.x,0,k);R.body.rotation.z=lerp(R.body.rotation.z,0,k)}}
 /* walking pose: legs stride, arms swing, body bobs; horses gallop, towers waddle */

@@ -717,6 +717,20 @@ function makeFig(p,sq){const c=p[0],k=H[c],t=p[1],A=ARMIES[k],b=BUILD[t](A,k);
 function removeFig(f){scene.remove(f.root);if(f.R.gem)f.R.gem.material.dispose()}
 function syncFigs(){for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(f&&(f.p!==p||f.army!==H[f.c])){removeFig(f);delete figs[s]}if(p&&!figs[s])figs[s]=makeFig(p,s)}
  for(const s in figs){const f=figs[s],q=sqPos(+s);f.sq=+s;f.root.position.set(q.x,0,q.z);f.root.rotation.set(0,homeRot(f.c),0);f.root.scale.setScalar(f.s0);f.walk=0;f.lockR=f.lockL=0;pose(f,0,0);restArms(f,1)}}
+/* ---------- safeguard: the figures on the board must always match the game ---------- */
+const SQN=s=>'abcdefgh'[s&7]+(8-(s>>3));
+function checkBoard(where,fix=true){const bad=[];
+ for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(!p&&!f)continue;
+  if(!p||!f||f.p!==p){bad.push(`${SQN(s)}: game has ${p||'nothing'}, board shows ${f?f.p:'nothing'}`);continue}
+  const q=sqPos(s),d=Math.hypot(f.root.position.x-q.x,f.root.position.z-q.z);
+  if(d>.1||f.sq!==s)bad.push(`${SQN(s)}: ${p} is drawn ${d.toFixed(2)} squares away from its square`)}
+ const live=new Set(Object.values(figs).map(f=>f.root));
+ for(const o of scene.children)if(o.userData.fig&&!live.has(o))bad.push(`a stray ${o.userData.fig.p} figure is still on the board`);
+ if(bad.length){console.warn(`Board check after ${where}: `+bad.join(' | '));
+  if(fix){for(const o of[...scene.children])if(o.userData.fig&&!live.has(o))scene.remove(o);syncFigs()}}
+ return bad}
+let chkT=0;
+function settle(where){if(busy)return;checkBoard(where);clearTimeout(chkT);const n=moves.length;chkT=setTimeout(()=>{if(!busy&&moves.length==n)checkBoard(where+' (a moment later)')},2600)}
 function restArms(f,k){const R=f.R;for(const s of['L','R']){if(R['sh'+s])R['sh'+s].rotation.x=lerp(R['sh'+s].rotation.x,R.rest['sh'+s]||0,k);if(R['el'+s])R['el'+s].rotation.x=lerp(R['el'+s].rotation.x,R.rest['el'+s]||0,k)}for(const s of['L','R'])if(R['sh'+s]&&R.rest['z'+s]!=null)R['sh'+s].rotation.z=lerp(R['sh'+s].rotation.z,R.rest['z'+s],k);
  if(R.torso){R.torso.rotation.x=lerp(R.torso.rotation.x,0,k);R.torso.rotation.y=lerp(R.torso.rotation.y,0,k)}if(R.body&&f.t=='R'){R.body.rotation.x=lerp(R.body.rotation.x,0,k);R.body.rotation.z=lerp(R.body.rotation.z,0,k)}}
 /* walking pose: legs stride, arms swing, body bobs; horses gallop, towers waddle */
@@ -1144,23 +1158,27 @@ canvas.addEventListener('click',e=>{AC();if(skipFn){skipFn();return}if(!canTouch
 
 /* ---------- playing a move ---------- */
 const winTxt=c=>NM[c].k?`${NM[c].k} and the ${hn(c)} win!`:pl(hn(c),"wins!","win!");
-async function play(m,remote){busy=true;sel=-1;targets=[];bad=null;hintMv=null;tip('');render();
+let gen=0;
+async function play(m,remote){const g=gen;busy=true;sel=-1;targets=[];bad=null;hintMv=null;tip('');render();
  const A=figs[m.from],vi=m.ep?((m.from&~7)|(m.to&7)):m.to,V=m.cap?figs[vi]:null;
  if(A){if(m.cap&&scenes&&V)await fight(m,A,V,vi);
   else{const p=sqPos(m.to),jobs=[walkTo(A,p.x,p.z,{hop:A.t=='N'&&A.Hs?.55:0}).then(()=>{if(V){smp('thud',.6);smokeAt(sqPos(vi),4,'#b8ad98',.3,.4,.4);const s0=V.s0;return tw(250,k=>V.root.scale.setScalar(s0*(1-k)+.001)).then(()=>removeFig(V))}}).then(()=>turnTo(A,homeRot(A.c)))];
    if(m.castle){const rs=m.castle=='K'?m.from+3:m.from-4,rt=m.castle=='K'?m.from+1:m.from-1,Rf=figs[rs];if(Rf){const q=sqPos(rt);jobs.push(walkTo(Rf,q.x,q.z).then(()=>turnTo(Rf,homeRot(Rf.c))));delete figs[rs];figs[rt]=Rf;Rf.sq=rt}}
    await Promise.all(jobs)}}
+ if(g!==gen)return;
+ if(S.b[m.from]!==m.piece){console.warn(`Board check: refused a ${m.piece} move from ${SQN(m.from)} because that square now holds ${S.b[m.from]||'nothing'}`);busy=false;render();settle('a refused move');return}
  if(V){if(V.root.parent)removeFig(V);delete figs[vi]}
  if(A){delete figs[m.from];figs[m.to]=A;A.sq=m.to}
  commit(m);render();
  if(!m.cap)smp(rnd(['cloth1','cloth2']),.3);
  if(mode=='online'&&!remote)sendMoves();
  if(m.promo&&A&&scenes)await promote(m.to,A,m.piece[0]);
- busy=false;render();
+ if(g!==gen)return;
+ busy=false;render();settle('a move');
  if(checkEnd())return;
  if(inCheck(S,S.turn)){announce('CHECK!','chk',1500);sfx.horn()}
  if(mode=='online'&&net.pending){net.pending=false;syncRemote();return}
- if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);const mv=aiMove();busy=false;play(mv)}}
+ if(mode=='ai'&&S.turn=='b'){busy=true;render();await wait(300);if(g!==gen)return;const mv=aiMove();busy=false;if(mv)play(mv)}}
 function confetti(n){const cols=['#f4c64f','#e8594a','#5b9ad0','#8fd487','#b89cec','#fff'];
  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];document.body.appendChild(c);
   c.animate([{transform:'translateY(0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*160}px,${innerHeight+60}px) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1400,delay:Math.random()*600,easing:'cubic-bezier(.2,.6,.5,1)'}).finished.then(()=>c.remove(),()=>c.remove())}}
@@ -1193,10 +1211,12 @@ function reportRows(){const rows=[],cnt={};let mvp=null,mx=0;
  else if(log.length){const l=log[log.length-1];rows.push(['Longest Survivor',`${cap1(theName(l.v,l.vp))} held out until move ${moveNo(l.n)}`])}
  else rows.push(['Longest Survivor','Everyone survived!']);
  rows.push(['Battles fought',String(log.length)]);return rows}
-function resetGame(){bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;endInfo=null;hintMv=null;
- pid=initIds();log=[];danger={};clearDebris();clearOV();tip('');$('#endm').classList.remove('on');render()}
+function resetGame(){gen++;if(busy){skipAll();setTimeout(()=>{SKIP=false;skipFn=null},0)}
+ for(const s in figs)removeFig(figs[s]);figs={};for(const o of[...scene.children])if(o.userData.fig)scene.remove(o);
+ bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;endInfo=null;hintMv=null;
+ pid=initIds();log=[];danger={};clearDebris();clearOV();tip('');$('#endm').classList.remove('on');render();settle('a new game')}
 $('#undoBtn').onclick=()=>{if(busy||!hist.length||mode=='online')return;let n=mode=='ai'?(S.turn=='w'?2:1):1;
- while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves;pid=h.pid;log=h.log;danger=h.danger}over=false;endInfo=null;sel=-1;targets=[];hintMv=null;tip('');render()};
+ while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves;pid=h.pid;log=h.log;danger=h.danger}over=false;endInfo=null;sel=-1;targets=[];hintMv=null;tip('');render();settle('undo')};
 /* ---------- teach mode: a hint button and piece tips ---------- */
 function style(m){const t=m.piece[1],back=(m.from>>3)==(m.piece[0]=='w'?7:0),f=m.to&7;if(m.cap)return 0;if((t=='N'||t=='B')&&back)return 16;if(t=='P'&&f>=2&&f<=5)return 10;if(m.castle)return 20;if(t=="K"||t=="R")return -12;if(t=='Q'&&hist.length<10)return -5;if(t=='P'&&(f==0||f==7))return -3;return 0}
 function findHint(){const ms=legal(S);let best=null,bv=-1e9;
@@ -1327,13 +1347,13 @@ function syncRemote(){const d=net.data;if(!d)return;const rm=(Array.isArray(d.mo
  play(m,true)}
 function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(m);return true}
 function rebuild(rm){$('#endm').classList.remove('on');S=fresh();hist=[];caps={w:[],b:[]};moves=[];last=null;over=false;endInfo=null;sel=-1;targets=[];pid=initIds();log=[];danger={};hintMv=null;clearDebris();
- for(const mv of rm)if(!applySilent(mv))break;render();checkEnd(true)}
+ for(const mv of rm)if(!applySilent(mv))break;render();settle('syncing with the other phone');checkEnd(true)}
 
 /* ---------- start ---------- */
 syncToggles();fit();render();loop();$('#loading').remove();
 if(store.online&&store.online.code&&window.Peer){const o=store.online;if(o.role=='host'){pick.w=(o.houses&&o.houses.w)||pick.w;hostGame(o.code,o)}else joinGame(o.code,o.house,true)}
 else if(!store.seen){store.seen=1;save();setTimeout(openSetup,300)}
-window._bc={play,legal:()=>legal(S),get S(){return S},set S(v){S=v;busy=false;sel=-1;targets=[];render()},figs:()=>figs,armies:(w,b)=>{H={w,b};resetGame()},report:reportRows,names:n=>{NM=normNames(n)},teach:v=>{teach=v;render()},get pid(){return pid},skip:()=>skipFn&&skipFn(),camera,scene,look:(p,t)=>{camBase.set(...p);camLook.set(...t)},refit:fit,pause:v=>{PAUSED=v},get busy(){return busy},get tw(){return TW.size},get over(){return over}};
+window._bc={play,legal:()=>legal(S),get S(){return S},set S(v){S=v;busy=false;sel=-1;targets=[];render()},figs:()=>figs,armies:(w,b)=>{H={w,b};resetGame()},report:reportRows,names:n=>{NM=normNames(n)},teach:v=>{teach=v;render()},get pid(){return pid},skip:()=>skipFn&&skipFn(),camera,scene,look:(p,t)=>{camBase.set(...p);camLook.set(...t)},refit:fit,pause:v=>{PAUSED=v},get busy(){return busy},get tw(){return TW.size},get over(){return over},check:checkBoard};
 
 </script>
 </body></html>

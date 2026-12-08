@@ -61,4 +61,4 @@ function syncRemote(){const d=net.data;if(!d)return;const rm=(Array.isArray(d.mo
  play(m,true)}
 function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(m);return true}
 function rebuild(rm){$('#endm').classList.remove('on');S=fresh();hist=[];caps={w:[],b:[]};moves=[];last=null;over=false;endInfo=null;sel=-1;targets=[];pid=initIds();log=[];danger={};hintMv=null;clearDebris();
- for(const mv of rm)if(!applySilent(mv))break;render();checkEnd(true)}
+ for(const mv of rm)if(!applySilent(mv))break;render();settle('syncing with the other phone');checkEnd(true)}
