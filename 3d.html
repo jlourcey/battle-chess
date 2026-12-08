@@ -93,6 +93,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
     <button class="btn go" id="overBtn" hidden>Play again</button>
     <button class="btn" id="undoBtn">Undo</button>
     <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
+    <button class="tog" id="topBtn" aria-pressed="false"><i></i>Top view</button>
     <button class="btn" id="leaveBtn" hidden>Leave online game</button>
   </div>
   <p class="hint">Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="index.html">Classic flat board</a></p>
@@ -505,10 +506,10 @@ function drawHL(){HL.clear();thrRings=[];dotRings=[];const chk=inCheck(S,S.turn)
  if(chk>=0)hl(PLN,HM.chk,chk,.008).scale.setScalar(1.5);
  if(bad){hl(PLN,HM.bad,bad.to,.01);for(const r of[.8,-.8]){const x=hl(XG,hm('#ffffff',.95),bad.to,.012);x.rotation.y=r}bad.att.forEach(a=>thrRings.push(hl(RNG,HM.thr,a,.011)))}}
 /* ---------- camera ---------- */
-const camBase=new THREE.Vector3(),camLook=new THREE.Vector3();let camSide=1;
+const camBase=new THREE.Vector3(),camLook=new THREE.Vector3();let camSide=1,topView=false;
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
- const el=54*Math.PI/180,dir=new THREE.Vector3(0,Math.sin(el),Math.cos(el)*camSide);camLook.set(0,0,.25*camSide);let D=15;
- const pts=[[-4.6,0,-4.6],[4.6,0,-4.6],[-4.6,0,4.6],[4.6,0,4.6],[-3.6,1.1,-3.6*camSide],[3.6,1.1,-3.6*camSide]].map(p=>new THREE.Vector3(...p));
+ const el=(topView?80:54)*Math.PI/180,dir=new THREE.Vector3(0,Math.sin(el),Math.cos(el)*camSide);camLook.set(0,0,(topView?.05:.25)*camSide);let D=15;
+ const E=topView?4.25:4.6,pts=[[-E,0,-E],[E,0,-E],[-E,0,E],[E,0,E],[-3.6,1.1,-3.6*camSide],[3.6,1.1,-3.6*camSide]].map(p=>new THREE.Vector3(...p));
  for(let i=0;i<8;i++){camera.position.copy(camLook).addScaledVector(dir,D);camera.lookAt(camLook);camera.updateMatrixWorld();let mx=0;for(const p of pts){const v=p.clone().project(camera);mx=Math.max(mx,Math.abs(v.x),Math.abs(v.y))}D*=Math.pow(mx/.97,.9)}
  camBase.copy(camera.position)}
 addEventListener('resize',fit);new ResizeObserver(fit).observe(view);
@@ -564,7 +565,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),PLANE=new THREE.Plane(ne
 function pickSq(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
  const p=new THREE.Vector3();let ps=-1;if(ray.ray.intersectPlane(PLANE,p)){const f=Math.floor(p.x+4),rr=Math.floor(p.z+4);if(f>=0&&f<8&&rr>=0&&rr<8)ps=rr*8+f}
  let fs=-1;const hit=ray.intersectObjects(Object.values(figs).map(f=>f.root),true);if(hit.length){let o=hit[0].object;while(o&&!o.userData.fig)o=o.parent;if(o)fs=o.userData.fig.sq}
- if(sel>=0&&ps>=0&&targets.some(m=>m.to==ps))return ps;if(fs>=0)return fs;return ps}
+ if(sel>=0&&ps>=0&&targets.some(m=>m.to==ps))return ps;if(topView&&ps>=0)return ps;if(fs>=0)return fs;return ps}
 canvas.addEventListener('click',e=>{AC();if(skipFn){skipFn();return}if(!canTouch())return;const i=pickSq(e);if(i<0)return;
  const t=targets.find(m=>m.to==i);bad=null;
  if(sel>=0&&t){sel=-1;targets=[];play(t);return}
@@ -703,9 +704,11 @@ function checkEnd(){const ms=legal(S);let t=null,p='';
 function resetGame(){bad=null;S=fresh();hist=[];caps={w:[],b:[]};moves=[];sel=-1;targets=[];last=null;over=false;busy=false;render()}
 $('#undoBtn').onclick=()=>{if(busy||!hist.length||mode=='online')return;let n=mode=='ai'?(S.turn=='w'?2:1):1;
  while(n--&&hist.length){const h=hist.pop();S=h.S;caps=h.caps;last=h.last;moves=h.moves}over=false;sel=-1;targets=[];render()};
+topView=store.top??(matchMedia('(pointer:coarse)').matches||innerWidth<700);
+$('#topBtn').onclick=()=>{topView=!topView;store.top=topView;save();syncToggles();fit()};
 $('#sceneBtn').onclick=()=>{scenes=!scenes;store.scenes=scenes;save();syncToggles()};
 $('#soundBtn').onclick=()=>{muted=!muted;store.muted=muted;save();syncToggles();if(!muted){AC();sfx.tick()}};
-function syncToggles(){$('#sceneBtn').setAttribute('aria-pressed',scenes);
+function syncToggles(){$('#sceneBtn').setAttribute('aria-pressed',scenes);$('#topBtn').setAttribute('aria-pressed',topView);
  $('#soundBtn').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
  $('#soundBtn').setAttribute('aria-label',muted?'Sound off':'Sound on')}
 
