@@ -10,7 +10,7 @@ function arcTo(o,a,b,h,ms,orient){const up=v3(0,0,1),d=new THREE.Vector3();retur
 function arrowMesh(A){const g=new THREE.Group();M(cyl(.008,.008,.5,6),mat('#6b4220','wood'),0,0,0,g).rotation.x=Math.PI/2;const h=M(cone(.022,.07,8),mat('#dfe5ee','metal'),0,0,.28,g);h.rotation.x=Math.PI/2;
  for(let i=0;i<3;i++){const f=M(box(.004,.04,.08),mat(A.cloth2),0,0,-.22,g);f.rotation.z=i*Math.PI*2/3}return g}
 function impactSnd(A,V,t){const r=()=>.9+Math.random()*.2;
- if(V.t=='R'){smp(rnd(['stone1','stone2']),1,.8);smp(rnd(V.army=='norse'?['wood1','wood2','wood3']:['stone1','stone2']),.8,.6,.08);smp('thud',.7,.6);return}
+ if(V.t=='R'){smp(rnd(['wood1','wood2']),1,.8);smp(rnd(['wood1','wood2','wood3']),.8,.6,.08);smp('thud',.7,.6);return}
  if(t=='Q'){smp('glass',.55,r());smp(rnd(['metal1','metal2','metal3']),.6,r())}
  else if(t=='K'||t=='R'){smp(rnd(['punch1','punch2']),.9,.8);smp('thud',.7)}
  else smp(rnd(['clang1','clang2','clang3']),.7,r());

@@ -55,6 +55,8 @@ const HEAD={
   const ng=M(cyl(.1,.135,.06,16,1),mat(A.metal,'metal'),0,.06,-.02,hd);ng.scale.z=.9;M(tor(.088,.008),mat(A.trim,'gold'),0,.085,0,hd).rotation.x=Math.PI/2;
   for(const s of[1,-1]){const c=M(box(.014,big?.16:.11,.01),mat(A.trim,'gold'),s*.04,.2,.06,hd);c.rotation.z=-s*.45}if(big)M(sph(.022,8,6),mat(A.plume,'shiny'),0,.16,.08,hd)},
  jingasa:(A,R,c)=>{M(cone(.15,.07,16),mat(c,'shiny'),0,.16,0,R.head);M(sph(.012,6,4),mat(A.trim,'gold'),0,.2,0,R.head)},
+ turban:(A,R,c,jewel)=>{const hd=R.head,m=mat(c);const t=M(sph(.092,14,10),m,0,.1,-.005,hd);t.scale.set(1,.72,1.02);for(const[y,r]of[[.06,.086],[.11,.083]])M(tor(r,.018,Math.PI*2,18),m,0,y,0,hd).rotation.x=Math.PI/2+.12;
+  if(jewel){M(sph(.018,8,6),glowMat('#ff3a4a'),0,.11,.092,hd);const p=M(box(.02,.09,.006),mat('#f4ecd8','shiny'),0,.18,.07,hd);p.rotation.x=-.3}},
  hachimaki:(A,R,c)=>{M(tor(.078,.012),mat(c),0,.1,0,R.head).rotation.x=Math.PI/2;M(box(.04,.06,.01),mat(c),0,.08,-.085,R.head)},
  kettle:(A,R)=>{M(cyl(.14,.14,.012,18),mat(A.metal,'metal'),0,.1,0,R.head);const h=new THREE.Mesh(G('ket',()=>new THREE.SphereGeometry(.082,14,8,0,Math.PI*2,0,Math.PI*.5)),mat(A.metal,'metal'));h.position.y=.1;h.castShadow=true;R.head.add(h)},
  greathelm:(A,R)=>{const hd=R.head;M(cyl(.088,.09,.18,16),mat(A.metal,'metal'),0,.08,0,hd);M(cyl(.088,.088,.02,16),mat(A.metal,'metal'),0,.17,0,hd);M(box(.11,.012,.02),mat('#111'),0,.1,.085,hd);M(box(.012,.09,.02),mat(A.trim,'gold'),0,.06,.088,hd);M(cone(.03,.12,8),mat(A.plume),0,.23,0,hd)},
@@ -134,12 +136,51 @@ function buildMounted(A,k,cfg){const root=Gp(),piv=Gp(root,0,0,-.16),bd=Gp(piv,0
  if(cfg.hx=='plume')M(cone(.03,.1,8),mat(A.plume),0,.13,-.02,hd);
  if(cfg.hx=='nemes'){for(const s of[1,-1])M(box(.02,.12,.01),nemesMat,s*.02,.12,-.03,hd)}
  if(cfg.hx=='chanfron'){M(box(.07,.16,.05),mat(A.metal,'metal'),0,.06,.03,hd);M(cone(.012,.07,6),mat(A.trim,'gold'),0,.16,.04,hd)}
+ if(cfg.noRider)return{root,R:{rest:{}},Hs,sc:1};
  const rd=Gp(bd,0,cat?.17:.2,-.02),rc=cfg.rider,R=human(rd,A,resO(A,rc.o));gear(R,A,k,rc);
  return{root,R,Hs,sc:1.08}}
+/* ---------- the Rook is a chariot (the old "rukh"): two of the army's mounts pull a wheeled car with a driver ---------- */
+function buildChariot(A,k){const root=Gp(),bd=Gp(root),N=A.chariot||A.pc.N,P=A.pc.P,wood=mat('#5a3a22','wood'),gold=mat(A.trim,'gold'),panel=mat(A.cloth2),dark=mat('#2a1c12','wood');
+ const team=Gp(bd,0,0,.2),Hs={pivot:team,body:team,legs:[],wheels:[]};
+ for(const x of[.085,-.085]){const h=buildMounted(A,k,Object.assign({},N,{noRider:1,rider:null,legs8:0}));h.root.position.x=x;h.root.scale.setScalar(.58);team.add(h.root);
+  Hs.legs.push(...h.Hs.legs);Hs.tail=Hs.tail||h.Hs.tail;Hs.neck=Hs.neck||h.Hs.neck;if(h.Hs.wings)(Hs.wings=Hs.wings||[]).push(...h.Hs.wings)}
+ M(box(.2,.025,.04),wood,0,.25,.24,bd);M(box(.025,.025,.34),wood,0,.18,.0,bd);
+ const car=Gp(bd,0,0,-.17);M(box(.27,.025,.2),wood,0,.13,0,car);M(box(.27,.17,.025),panel,0,.22,.1,car);for(const s of[1,-1])M(box(.025,.13,.2),panel,s*.135,.2,0,car);
+ M(box(.29,.02,.03),gold,0,.31,.1,car);for(const s of[1,-1])M(box(.03,.02,.22),gold,s*.135,.27,0,car);
+ const em=M(box(.11,.11,.006),mat(A.m),0,.22,.115,car);M(cyl(.012,.012,.32,8),dark,0,.1,0,car).rotation.z=Math.PI/2;
+ for(const s of[1,-1]){const w=Gp(car,s*.165,.1,0);const rim=M(tor(.095,.014,Math.PI*2,22),wood,0,0,0,w);rim.rotation.y=Math.PI/2;M(tor(.1,.006,Math.PI*2,22),gold,0,0,0,w).rotation.y=Math.PI/2;
+  M(cyl(.026,.026,.05,10),gold,0,0,0,w).rotation.z=Math.PI/2;for(let i=0;i<4;i++){const sp=M(box(.012,.185,.012),dark,0,0,0,w);sp.rotation.x=i*Math.PI/4}Hs.wheels.push(w)}
+ const dv=Gp(car,0,.14,-.01);dv.scale.setScalar(.62);const dc=Object.assign({},P,{sh:null});const R=human(dv,A,resO(A,dc.o||{}));gear(R,A,k,dc);
+ R.driver=R.body;R.body=bd;return{root,R,Hs,sc:.92}}
+/* ---------- a war elephant with a rider in a howdah ---------- */
+function buildElephant(A,k,cfg){const root=Gp(),piv=Gp(root,0,0,-.1),bd=Gp(piv,0,0,.1),sk=mat(cfg.coat||'#8a8f96','skin'),ivory=mat('#f2ece0','shiny');
+ const Hs={pivot:piv,body:bd,legs:[],tail:Gp(bd,0,.46,-.25),neck:Gp(bd)};
+ const tb=M(sph(.19,18,14),sk,0,.44,0,bd);tb.scale.set(.95,.9,1.3);
+ for(const z of[.13,-.13])for(const x of[.09,-.09]){const up=Gp(bd,x,.36,z);M(cyl(.055,.05,.2,12),sk,0,-.1,0,up);const kn=Gp(up,0,-.2,0);M(cyl(.05,.058,.16,12),sk,0,-.08,0,kn);M(cyl(.06,.06,.02,12),ivory,0,-.155,0,kn);Hs.legs.push({up,kn,front:z>0,x})}
+ const hd=Gp(bd,0,.5,.25);M(sph(.13,16,12),sk,0,0,.02,hd);
+ for(const s of[1,-1]){const e=M(sph(.12,14,10),sk,s*.12,.0,-.03,hd);e.scale.set(.18,1,.85);M(sph(.016,8,6),mat('#111','shiny'),s*.07,.03,.11,hd);
+  const t=M(cone(.022,.17,8),ivory,s*.06,-.08,.13,hd);t.rotation.x=1.9}
+ let seg=Gp(hd,0,-.02,.12);for(let i=0;i<4;i++){M(cyl(.045-i*.008,.04-i*.008,.09,10),sk,0,-.04,0,seg);const n=Gp(seg,0,-.085,0);n.rotation.x=i<2?.25:-.35;seg=n}
+ M(cap(.012,.12),sk,0,-.06,0,Hs.tail);Hs.tail.rotation.x=-.3;
+ M(box(.3,.03,.34),mat(A.cloth2),0,.62,0,bd);for(const s of[1,-1])M(box(.012,.16,.3),mat(A.cloth2),s*.16,.53,0,bd);M(box(.32,.02,.36),mat(A.trim,'gold'),0,.605,0,bd);
+ const how=Gp(bd,0,.63,-.02);M(box(.22,.08,.2),mat(A.m),0,.05,0,how);M(box(.24,.015,.22),mat(A.trim,'gold'),0,.095,0,how);
+ const rd=Gp(bd,0,.55,-.02),rc=cfg.rider,R=human(rd,A,resO(A,rc.o));gear(R,A,k,rc);
+ return{root,R,Hs,sc:1.05}}
+/* ---------- the Pirates' Rook: a rowboat with a pirate pulling the oars ---------- */
+function buildRowboat(A,k){const root=Gp(),bd=Gp(root),wood=mat('#7a5230','wood'),dark=mat('#4a2e18','wood'),Hs={pivot:bd,body:bd,legs:[],oars:[],tail:Gp(bd),neck:Gp(bd)};
+ const hm=wood.clone();hm.side=THREE.DoubleSide;const hull=M(G('hull',()=>new THREE.SphereGeometry(1,22,10,0,Math.PI*2,Math.PI/2,Math.PI/2)),hm,0,.2,.02,bd);hull.scale.set(.17,.17,.36);
+ const rim=M(tor(1,.06,Math.PI*2,28),dark,0,.2,.02,bd);rim.rotation.x=Math.PI/2;rim.scale.set(.17,.36,.17);
+ const st=M(tor(1,.05,Math.PI*2,28),mat(A.cloth2),0,.14,.02,bd);st.rotation.x=Math.PI/2;st.scale.set(.155,.33,.155);
+ for(const z of[.17,-.14])M(box(.26,.02,.06),dark,0,.17,z,bd);M(box(.05,.05,.04),dark,0,.2,.38,bd);
+ M(cyl(.008,.008,.32,6),dark,0,.34,-.28,bd);M(box(.004,.08,.12),mat('#111'),0,.45,-.34,bd);M(box(.005,.03,.03),mat('#f2efe6'),0,.45,-.32,bd);
+ for(const s of[1,-1]){const o=Gp(bd,s*.16,.22,-.02);const sh=M(cyl(.008,.008,.42,6),dark,s*.13,0,0,o);sh.rotation.z=s*1.25;M(box(.012,.05,.09),dark,s*.31,-.07,0,o);Hs.oars.push({o,s})}
+ const rd=Gp(bd,0,-.06,-.03);rd.rotation.y=Math.PI;const pc=Object.assign({},A.pc.P,{sh:null,r:null}),R=human(rd,A,resO(A,Object.assign({},pc.o||{},{seated:1})));gear(R,A,k,pc);
+ R.driver=R.body;R.body=bd;return{root,R,Hs,sc:1}}
 /* ---------- every piece is built from its army's data ---------- */
 const SCALE={P:1,N:1.08,B:1.12,R:1,Q:1.2,K:1.3};
 function buildPiece(t,A,k){const cfg=A.pc[t];
- if(cfg.rook)return buildRook(A,k,cfg);
+ if(t=='R')return cfg.boat?buildRowboat(A,k):buildChariot(A,k);
+ if(cfg.mount=='elephant')return buildElephant(A,k,cfg);
  if(cfg.mount)return buildMounted(A,k,cfg);
  const root=Gp(),R=human(root,A,resO(A,cfg.o||{}));gear(R,A,k,cfg);return{root,R,sc:cfg.sc||SCALE[t]}}
 const BUILD={};for(const t of 'PNBRQK')BUILD[t]=(A,k)=>buildPiece(t,A,k);

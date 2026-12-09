@@ -107,6 +107,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
 .rr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding:8px 12px;border-radius:10px;background:#0f1222;border:1px solid var(--line)}
 .rr b{font:700 13px/1.2 Cinzel,serif;color:var(--gold)}
 .rr span{font-weight:700}
+
+/* full screen: only the board (plus a small turn label and a close button) */
+#fullX{display:none}
+body.full .wrap{max-width:none;padding:44px 0 0;min-height:100svh;display:grid;place-items:center;box-sizing:border-box}
+body.full .wrap>*:not(.view):not(.frame):not(#status){display:none!important}
+body.full #status{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;margin:0;padding:4px 14px;border-radius:999px;background:#000b;font-size:.95rem;pointer-events:none;white-space:nowrap}
+body.full #fullX{display:grid;place-items:center;position:fixed;top:8px;right:8px;z-index:31;width:42px;height:42px;border-radius:50%;background:#000b;color:#fff;border:1px solid #fff5;font-size:20px;cursor:pointer}
+body.full .view{width:min(100vw,calc((100svh - 50px)/1.03));min-width:0;border-radius:0}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -127,12 +135,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
     <button class="btn go" id="overBtn" hidden>Results</button>
     <button class="btn hintb" id="hintBtn" hidden>💡 Hint</button>
     <button class="btn" id="undoBtn">Undo</button>
+    <button class="btn" id="fullBtn">⛶ Full screen</button>
     <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
     <button class="tog" id="topBtn" aria-pressed="false"><i></i>Top view</button>
     <button class="btn" id="leaveBtn" hidden>Leave online game</button>
   </div>
-  <p class="hint">Eleven armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="index.html">Classic flat board</a></p>
+  <p class="hint">Twelve armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="index.html">Classic flat board</a></p>
 </div>
+<button id="fullX" aria-label="Exit full screen">✕</button>
 
 <div class="modal" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupT"><div class="card">
   <h2 id="setupT">Choose your battle</h2>

@@ -1,6 +1,6 @@
 /* ---------- overlays on the board: health bars, speech bubbles, big announcements ---------- */
 const OV=$('#ov'),OVL=new Set(),_v=new THREE.Vector3();
-const topH=f=>f.t=='R'?.92:f.Hs?1.02:f.t=='K'?.9:.8;
+const topH=f=>f.t=='R'?.78:f.Hs?1.02:f.t=='K'?.9:.8;
 function ovAdd(el,a){OV.appendChild(el);const o={el,a};OVL.add(o);updOV();return o}
 function ovDel(o){if(!o)return;OVL.delete(o);o.el.remove()}
 function updOV(){if(!OVL.size)return;const w=view.clientWidth,h=view.clientHeight;
@@ -152,10 +152,31 @@ const RECIPES={
   await all(armTo(R,'R',.35,-.1,170,EA.in),lean(R,.3,170,EA.in),lunge(c,.18,170,EA.in));flashAt(chestOf(c.V,.5),'#fff6d0',1.8);c.after=off},
  /* Aztec */
  macuahuitl:async c=>{await goNear(c,.62);await sSide(c);c.hit();await sOver(c,'R',{w:320,d:170})},
+ /* the Aztec chariot driver hurls two darts with an atlatl (spear-thrower) */
+ atlatl:async c=>{const A=c.A,R=c.R;await turnTo(A,c.ang);
+  for(let i=0;i<2;i++){const d=Gp(),sh=M(cyl(.008,.008,.42,6),mat('#7a5230','wood'),0,0,0,d);sh.rotation.x=Math.PI/2;M(cone(.022,.07,6),mat('#16161c','shiny'),0,0,.24,d).rotation.x=Math.PI/2;for(const s of[1,-1])M(box(.004,.035,.07),mat(c.AR.plume,'shiny'),s*.012,0,-.19,d);
+   const st=A.root.position.clone();st.y+=.45*A.s0;d.position.copy(st);scene.add(d);
+   await armTo(R,'R',-2.8,-.3,220);armTo(R,'R',-.3,-.1,120);sfx.whoosh();
+   const tg=chestOf(c.V,.35).add(v3((i-.5)*.1,0,0)),prev=st.clone(),ms=Math.min(560,240+c.dist*60);
+   tw(ms,()=>{if(d.position.distanceTo(prev)>1e-4){d.lookAt(d.position.clone().multiplyScalar(2).sub(prev));prev.copy(d.position)}},EA.lin);
+   await arcTo(d,st,tg,.3+c.dist*.06,ms);smp(rnd(['wood1','wood2']),.8);c.hit(.3);W(250).then(()=>scene.remove(d))}},
+ /* the pirate in the rowboat lobs a flaming bottle that bursts into a fireball */
+ fireBottle:async c=>{const A=c.A,R=c.R;await turnTo(A,c.ang);const g='#2f8a4a';
+  const bt=Gp();M(cyl(.035,.04,.11,10),mat(g,'shiny'),0,0,0,bt);M(cyl(.013,.018,.06,8),mat(g,'shiny'),0,.08,0,bt);M(box(.02,.04,.02),mat('#e8e2d2'),0,.12,0,bt);const fl=spr(GLOW,'#ff8a2a',.16);fl.position.y=.15;bt.add(fl);
+  const st=A.root.position.clone();st.y+=.42*A.s0;bt.position.copy(st);scene.add(bt);smp('click',.5);
+  await armTo(R,'R',-2.6,-.4,260);await W(90);armTo(R,'R',-.5,-.2,140);sfx.whoosh();
+  const tg=chestOf(c.V,.35),ms=Math.min(720,320+c.dist*80);tw(ms,k=>{bt.rotation.x=k*9;bt.rotation.z=k*4},EA.lin);await arcTo(bt,st,tg,.6+c.dist*.12,ms);scene.remove(bt);
+  smp('glass',.9);sfx.fire();flashAt(tg,'#ff7a1a',2.4);sparks(tg,30,'#ffb04a',2.4);smokeAt(tg,10,'#3a3030',.5,.3,.5);shake(.12);c.hit(.4);
+  for(let i=0;i<3;i++){await W(150);const q=tg.clone().add(v3((Math.random()-.5)*.3,(Math.random()-.5)*.1,(Math.random()-.5)*.3));flashAt(q,'#ff9a3a',1.3);sparks(q,8,'#ff6a1a',1.2)}},
+ tusks:async c=>{const A=c.A,H2=A.Hs;await turnTo(A,c.ang);sfx.trumpet();await tw(420,k=>H2.pivot.rotation.x=-.42*EA.out(k));
+  await all(leapTo(c,c.so(.45),.12,480),tw(480,k=>H2.pivot.rotation.x=lerp(-.42,.12,k)));smp('thud',1,.6);shake(.2);c.hit(.35);
+  await tw(220,k=>H2.pivot.rotation.x=lerp(.12,-.3,k));sfx.trumpet();await tw(160,k=>H2.pivot.rotation.x=lerp(-.3,.15,k),EA.in);smp('thud',1,.5);shake(.22);c.hit(.3);await tw(240,k=>H2.pivot.rotation.x=lerp(.15,0,k))},
  pounce:async c=>{const A=c.A,H2=A.Hs;await turnTo(A,c.ang);sfx.growl();await tw(300,k=>H2.pivot.rotation.x=.18*k);
   await all(leapTo(c,c.so(.4),.7,460),tw(460,k=>H2.pivot.rotation.x=lerp(.18,-.35,Math.sin(k*Math.PI/2))));
   for(let i=0;i<2;i++){await tw(110,k=>H2.pivot.rotation.x=lerp(-.1,.22,k));smp(rnd(['punch1','punch2']),.7);c.hit(.25);await tw(110,k=>H2.pivot.rotation.x=lerp(.22,-.1,k))}
-  sfx.growl();await sOver(c,'R',{w:200,d:130,l:0});unrear(c)},
+  /* the jaguar itself finishes the fight: it rears up and swats down with a roar */
+  sfx.growl();await tw(300,k=>H2.pivot.rotation.x=lerp(-.1,-.6,EA.out(k)));await W(80);sfx.roar();
+  await tw(150,k=>H2.pivot.rotation.x=lerp(-.6,.28,k),EA.in);smp(rnd(['punch1','punch2']),.9);shake(.14);c.hit(.3);await tw(240,k=>H2.pivot.rotation.x=lerp(.28,0,k))},
  swoop:async c=>{const A=c.A,R=c.R;lock(c);await turnTo(A,c.ang);sfx.whoosh();await all(armZ(R,'L',1.4,260),armZ(R,'R',-1.4,260),armTo(R,'L',0,0,260),armTo(R,'R',0,0,260));
   const a=A.root.position.clone(),up=c.so(1.05);await tw(520,k=>{A.root.position.lerpVectors(a,up,k);A.root.position.y=1.5*Math.sin(k*Math.PI/2)},EA.out);
   await tw(320,k=>{const f=Math.sin(k*Math.PI*4)*.35;R.shL.rotation.z=1.4+f;R.shR.rotation.z=-1.4-f});
@@ -215,7 +236,7 @@ const RECIPES={
 const RV={hoplite:'skewers',bashStab:'stabs',khopesh:'slashes',berserk:'chops down',arrowMount:'shoots down',orb:'blasts',cannon:'blasts',lightning:'zaps',slam:'crushes',
  quickSlash:'slices down',leapCut:'cuts down',naginataSpin:'sweeps away',shoulderCharge:'barges over',flurry:'out-slashes',ceremonial:'honorably defeats',
  shieldBash:'bashes down',cleave:'cleaves',maceFlash:'bonks',shieldWall:'flattens',lanceCharge:'lances',glowFinisher:'strikes down',
- macuahuitl:'whacks',pounce:'pounces on',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
+ macuahuitl:'whacks',pounce:'pounces on',tusks:'tramples',fireBottle:'firebombs',atlatl:'spears',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
  passBy:'rides down',bowShot:'shoots down',trample:'tramples',whirlwind:'whirls through',tripleArrow:'pins down',
  dirkJab:'jabs down',targeCombo:'outfights',logSlam:'flattens',spinSweep:'sweeps away',warcryCleave:'cleaves',
  spearThrust:'skewers',scimitar:'slashes',doubleSpear:'spins past',wickerSpear:'pokes down',twinDance:'dances past',goldenSpear:'strikes down',

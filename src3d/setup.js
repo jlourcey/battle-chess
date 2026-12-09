@@ -51,3 +51,9 @@ function choosePromo(c){return new Promise(done=>{
  const end=t=>{ov.remove();document.removeEventListener('keydown',key);done(t)},key=e=>{if(e.key=='Escape')end(null)};
  ov.querySelectorAll('.pg button').forEach(b=>b.onclick=()=>{AC();smp&&smp('cloth1',.4);end(b.dataset.t)});ov.querySelector('.back').onclick=()=>end(null);
  document.addEventListener('keydown',key);document.body.appendChild(ov);ov.querySelector('.pg button').focus()})}
+/* ---------- full screen: hide everything but the board ---------- */
+function setFull(on){document.body.classList.toggle('full',on);const d=document,el=d.documentElement;
+ if(on){const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq)try{const r=rq.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+ else if(d.fullscreenElement||d.webkitFullscreenElement){const ex=d.exitFullscreen||d.webkitExitFullscreen;try{const r=ex.call(d);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+$('#fullBtn').onclick=()=>setFull(true);$('#fullX').onclick=()=>setFull(false);
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&document.body.classList.contains('full'))setFull(false)}));

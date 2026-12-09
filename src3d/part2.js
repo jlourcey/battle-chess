@@ -6,7 +6,7 @@ function smp(n,vol=.6,rate=1,dl=0){if(SKIP)return;const a=AC();if(!a)return;load
 const rnd=a=>a[Math.random()*a.length|0];
 const STEPS=['step1','step2','step3','step4','step5','step6'];
 function footstep(f){if(f.t=='N'){if(!SKIP&&!muted){tone(140,0,.07,'sine',.32,60);tone(120,.06,.07,'sine',.26,55)}smp(rnd(STEPS),.25,1.6)}
- else if(f.t=='R'){smp('thud',.35,.7+Math.random()*.1);smp(rnd(['stone1','stone2']),.18,.7)}
+ else if(f.t=='R'){if(!SKIP&&!muted){tone(140,0,.07,'sine',.28,60);tone(120,.06,.07,'sine',.22,55)}smp(rnd(['wood1','wood2','wood3']),.14,.6+Math.random()*.1)}
  else{smp(rnd(STEPS),f.t=='K'?.5:.32,(f.t=='K'?.8:1)+Math.random()*.12);if(f.t=='K'||f.t=='Q'||f.t=='B')smp(rnd(['mstep1','mstep2','mstep3','mstep4','mstep5']),.22,.9+Math.random()*.15)}}
 /* ---------- tweens (tap to skip finishes them all at once) ---------- */
 const TW=new Set();let skipFn=null;
@@ -68,7 +68,7 @@ function restArms(f,k){const R=f.R;for(const s of['L','R']){if(R['sh'+s])R['sh'+
  if(R.torso){R.torso.rotation.x=lerp(R.torso.rotation.x,0,k);R.torso.rotation.y=lerp(R.torso.rotation.y,0,k)}if(R.body&&f.t=='R'){R.body.rotation.x=lerp(R.body.rotation.x,0,k);R.body.rotation.z=lerp(R.body.rotation.z,0,k)}}
 /* walking pose: legs stride, arms swing, body bobs; horses gallop, towers waddle */
 function pose(f,ph,a){const R=f.R,s=Math.sin(ph);
- if(f.Hs){const H2=f.Hs;H2.legs.forEach(L=>{const o=(L.front?0:2.3)+(L.x>0?.45:0);L.up.rotation.x=Math.sin(ph+o)*.6*a;L.kn.rotation.x=Math.max(0,-Math.cos(ph+o))*.95*a});
+ if(f.Hs){const H2=f.Hs;H2.legs.forEach(L=>{const o=(L.front?0:2.3)+(L.x>0?.45:0);L.up.rotation.x=Math.sin(ph+o)*.6*a;L.kn.rotation.x=Math.max(0,-Math.cos(ph+o))*.95*a});if(H2.wheels)for(const w of H2.wheels)w.rotation.x=ph*1.3;if(H2.oars)for(const{o,s}of H2.oars){o.rotation.y=-s*Math.sin(ph)*.6*a;o.rotation.z=s*Math.max(0,Math.cos(ph))*.25*a}
   H2.body.rotation.x=Math.sin(ph)*.07*a;H2.body.position.y=Math.abs(Math.sin(ph))*.05*a;if(R.body)R.body.position.y=Math.abs(Math.cos(ph))*.03*a;return}
  if(f.t=='R'){R.body.rotation.z=s*.13*a;R.body.position.y=Math.abs(s)*.08*a;return}
  if(R.hipL){R.hipL.rotation.x=s*.6*a;R.hipR.rotation.x=-s*.6*a;R.knL.rotation.x=Math.max(0,Math.sin(ph-1.3))*.9*a;R.knR.rotation.x=Math.max(0,Math.sin(ph-1.3+Math.PI))*.9*a}

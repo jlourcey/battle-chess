@@ -107,6 +107,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
 .rr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding:8px 12px;border-radius:10px;background:#0f1222;border:1px solid var(--line)}
 .rr b{font:700 13px/1.2 Cinzel,serif;color:var(--gold)}
 .rr span{font-weight:700}
+
+/* full screen: only the board (plus a small turn label and a close button) */
+#fullX{display:none}
+body.full .wrap{max-width:none;padding:44px 0 0;min-height:100svh;display:grid;place-items:center;box-sizing:border-box}
+body.full .wrap>*:not(.view):not(.frame):not(#status){display:none!important}
+body.full #status{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;margin:0;padding:4px 14px;border-radius:999px;background:#000b;font-size:.95rem;pointer-events:none;white-space:nowrap}
+body.full #fullX{display:grid;place-items:center;position:fixed;top:8px;right:8px;z-index:31;width:42px;height:42px;border-radius:50%;background:#000b;color:#fff;border:1px solid #fff5;font-size:20px;cursor:pointer}
+body.full .view{width:min(100vw,calc((100svh - 50px)/1.03));min-width:0;border-radius:0}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -127,12 +135,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
     <button class="btn go" id="overBtn" hidden>Results</button>
     <button class="btn hintb" id="hintBtn" hidden>💡 Hint</button>
     <button class="btn" id="undoBtn">Undo</button>
+    <button class="btn" id="fullBtn">⛶ Full screen</button>
     <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
     <button class="tog" id="topBtn" aria-pressed="false"><i></i>Top view</button>
     <button class="btn" id="leaveBtn" hidden>Leave online game</button>
   </div>
-  <p class="hint">Eleven armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="index.html">Classic flat board</a></p>
+  <p class="hint">Twelve armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="index.html">Classic flat board</a></p>
 </div>
+<button id="fullX" aria-label="Exit full screen">✕</button>
 
 <div class="modal" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupT"><div class="card">
   <h2 id="setupT">Choose your battle</h2>
@@ -251,7 +261,7 @@ const ARMIES={
    R:{rook:'steppyramid'},
    Q:{o:{robe:1,robeC:'#f2ead8',hem:'@plume',collar:'@trim',longHair:1},hd:[['featherBand',['#1fb59a','#e8b23a','#c8302a']]],r:['macuahuitl'],l:['macuahuitl']},
    K:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',cape:'@plume'},hd:[['penacho',['#1fb59a','#2fd0b0','#e8b23a']]],r:['macuahuitl']}},
-  cap:{P:'macuahuitl',N:'pounce',B:'swoop',R:'clubSlam',Q:'doubleSpin',K:'ritual'},
+  cap:{P:'macuahuitl',N:'pounce',B:'swoop',R:'atlatl',Q:'doubleSpin',K:'ritual'},
   say:{atk:['For the Sun!','Jaguar POWER!','Feathers and fury!','Here comes the obsidian!'],def:['My feathers are ruined!','Too much hot chocolate…','The sun set early today.','Ouch, that was pointy!']}},
  mongol:{name:'Mongols',adj:'Mongol',m:'#3d6fb8',z:'#101e38',cloth:'#3d6fb8',cloth2:'#8a5a2a',metal:'#a8a090',trim:'#d8a840',skin:'#d9a874',hair:'#1a1410',plume:'#7a3a2a',horse:'#8a6040',stone:'#efe6d2',roof:'#c8302a',glow:'#aee0ff',
   emb:'<path d="M8 4.5q9 7.5 0 15" fill="none" stroke="#e8c87a" stroke-width="2"/><path d="M8 4.5v15" stroke="#f2ead8" stroke-width=".8"/><path d="M6.5 12h11.5M18 12l-2.4-1.8M18 12l-2.4 1.8" stroke="#f2ead8" stroke-width="1.4" fill="none"/>',
@@ -292,11 +302,23 @@ const ARMIES={
   pc:{P:{o:{kilt:'#3a3a48',legs:'#3a3a48',sash:'@cloth2',boot:'#1a1410'},hd:[['bandana','@cloth2']],r:['cutlass']},
    N:{o:{cloth:'@cloth2',kilt:'#2a2a30',legs:'#2a2a30',sash:'@trim',boot:'#1a1410',cape:'#2a2a30'},hd:[['tricorn','#2a2a30']],r:['cutlass']},
    B:{o:{cloth:'#3a3a48',kilt:'#3a3a48',legs:'#3a3a48',sash:'@cloth2',beard:'#8a8a8a',boot:'#1a1410'},hd:[['bandana','#2a2a30'],['eyepatch'],['parrot']],r:['pistol']},
-   R:{rook:'ship'},
+   R:{boat:1},
    Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',longHair:1,sash:'#2a2a30'},hd:[['tricorn','@cloth2']],r:['cutlass'],l:['cutlass']},
    K:{o:{robe:1,robeC:'#7a1a1c',hem:'@trim',cape:'#2a2a30',beard:'#2a1a10'},hd:[['captainHat'],['eyepatch']],r:['blunderbuss']}},
-  cap:{P:'quickSlash',N:'ropeSwing',B:'pistol',R:'shipCannon',Q:'flurryPistol',K:'blunderbuss'},
-  say:{atk:['Yo-ho, CHARGE!','Walk the plank!','Shiver me timbers!','Hand over the treasure!'],def:['Argh… me hat.','Davy Jones, here I come…','Me parrot will avenge me!','Who put sand in me boots?']}}
+  cap:{P:'quickSlash',N:'ropeSwing',B:'pistol',R:'fireBottle',Q:'flurryPistol',K:'blunderbuss'},
+  say:{atk:['Yo-ho, CHARGE!','Walk the plank!','Shiver me timbers!','Hand over the treasure!'],def:['Argh… me hat.','Davy Jones, here I come…','Me parrot will avenge me!','Who put sand in me boots?']}},
+ india:{name:'India',adj:'Indian',m:'#e07a1f',z:'#4a1f06',cloth:'#f4ecd8',cloth2:'#1f7a4a',metal:'#c9cdd2',trim:'#e8b83a',skin:'#b5784a',hair:'#141010',plume:'#d0302a',horse:'#8a8f96',stone:'#e8d8b8',roof:'#1f7a4a',glow:'#ffcf5a',
+  emb:'<circle cx="12" cy="12" r="8.4" fill="none" stroke="#e8b83a" stroke-width="1.8"/><path d="M12 12L19.6 12.0M12 12L17.4 17.4M12 12L12.0 19.6M12 12L6.6 17.4M12 12L4.4 12.0M12 12L6.6 6.6M12 12L12.0 4.4M12 12L17.4 6.6" stroke="#e8b83a" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="#e8b83a"/>',
+  face:{pat:'sun',bg:'#1f7a4a',fg:'#e8b83a'},
+  chariot:{mount:'horse',coat:'#ece6da',mane:'#3a2a1c'},
+  pc:{P:{o:{kilt:'@cloth',belt:'@trim',sash:'@cloth2'},hd:[['turban','#e07a1f']],r:['saber'],sh:['round',.13]},
+   N:{mount:'elephant',coat:'#8a8f96',rider:{o:{seated:1,cloth:'@cloth2',kilt:'@cloth'},hd:[['turban','#f4ecd8',1]],r:['spear',1]}},
+   B:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',beard:'#ece8e0',hairC:'#ddd8cf',sash:'@cloth'},hd:[['turban','#f4ecd8']],r:['lotus']},
+   R:{chariot:1},
+   Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',longHair:1,sash:'#e07a1f'},hd:[['diadem']],l:['bow']},
+   K:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',collar:'@trim',cape:'@cloth2',beard:'#141010'},hd:[['turban','@trim',1]],r:['saber',1]}},
+  cap:{P:'quickSlash',N:'tusks',B:'orb',R:'shoulderCharge',Q:'tripleArrow',K:'slam'},
+  say:{atk:['Jai ho!','Make way for the elephants!','Swift as the monsoon!','Feel the mighty tusks!'],def:['My turban came undone…','Too much spicy curry…','The elephant forgot me!','I need a cup of chai…']}}
 };
 const HOUSES=ARMIES,HK=Object.keys(ARMIES);
 let H={w:'greek',b:'norse'};
@@ -368,12 +390,13 @@ TEXF.jaguar=onceTex(()=>{const t=canvasTex(128,128,g=>{g.fillStyle='#e0a43a';g.f
 function human(par,A,o={}){const R={rest:{}},body=Gp(par),skin=mat(A.skin,'skin'),cl=mat(o.cloth||A.cloth),arm=o.armor?mat(A.metal,'metal'):null;R.body=body;
  if(o.seated){for(const s of[1,-1]){const th=M(cap(.04,.1),mat(o.legs||A.cloth),s*.085,.27,.06,body);th.rotation.set(1.25,0,s*.25);const sh=M(cap(.035,.1),o.greaves?mat(A.metal,'metal'):skin,s*.11,.17,.13,body);sh.rotation.x=.15}
   M(cyl(.095,.12,.1),mat(o.kilt||A.cloth),0,.29,0,body)}
- else if(!o.robe){for(const s of[1,-1]){const hip=Gp(body,s*.055,.3,0);M(cap(.04,.1),o.legs?mat(o.legs):skin,0,-.075,0,hip);const kn=Gp(hip,0,-.15,0);
+ else{for(const s of[1,-1]){const hip=Gp(body,s*.055,.3,0);M(cap(.04,.1),o.legs?mat(o.legs):skin,0,-.075,0,hip);const kn=Gp(hip,0,-.15,0);
    M(cap(.036,.09),o.greaves?mat(A.metal,'metal'):(o.legs?mat(o.legs):skin),0,-.06,0,kn);M(box(.07,.045,.12),mat(o.boot||'#4a3220','wood'),0,-.125,.025,kn);
    R[s>0?'hipL':'hipR']=hip;R[s>0?'knL':'knR']=kn}
-  M(cyl(.095,.13,.14),mat(o.kilt||A.cloth),0,.275,0,body)}
- else{const sk=Gp(body,0,.34,0);R.skirt=sk;const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new THREE.Vector2(.092+t*t*.09+t*.02,-t*.34))}
-  M(G('robe',()=>new THREE.LatheGeometry(pts,22)),mat(o.robeC||A.cloth),0,0,0,sk);M(cyl(.205,.205,.014,22),mat(o.hem||A.trim,'gold'),0,-.333,0,sk)}
+  if(!o.robe)M(cyl(.095,.13,.14),mat(o.kilt||A.cloth),0,.275,0,body);
+  /* robed warriors wear a knee-length robe over their legs, so they walk like everyone else */
+  else{const sk=Gp(body,0,.34,0);R.skirt=sk;const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new THREE.Vector2(.092+t*t*.06+t*.02,-t*.2))}
+   M(G('robe2',()=>new THREE.LatheGeometry(pts.reverse(),22)),mat(o.robeC||A.cloth),0,0,0,sk);M(tor(.172,.01,Math.PI*2,24),mat(o.hem||A.trim,'gold'),0,-.196,0,sk).rotation.x=Math.PI/2}}
  const to=Gp(body,0,.33,0);R.torso=to;
  const ch=M(cyl(.1,.085,.2),o.bare?skin:(arm||cl),0,.1,0,to);ch.scale.z=.8;
  if(o.bands)for(let i=0;i<3;i++){const b=M(tor(.094,.008,Math.PI*2,20),mat(A.metal,'metal'),0,.05+i*.05,0,to);b.rotation.x=Math.PI/2;b.scale.y=.8}
@@ -391,7 +414,7 @@ function human(par,A,o={}){const R={rest:{}},body=Gp(par),skin=mat(A.skin,'skin'
   if(o.pauldron)M(sph(.046,12,8),mat(A.metal,'metal'),0,0,0,sh).scale.set(1,.7,1);
   const el=Gp(sh,0,-.12,0);M(cap(.029,.07),skin,0,-.05,0,el);const hn=Gp(el,0,-.11,0);M(sph(.033,10,8),skin,0,0,0,hn);
   R[s>0?'shL':'shR']=sh;R.rest[s>0?'zL':'zR']=s*.1;R[s>0?'elL':'elR']=el;R[s>0?'hnL':'hnR']=hn}
- if(o.cape){const cp=Gp(to,0,.2,-.078);R.cape=cp;const L=o.capeLen||(o.robe?.5:.36);M(box(.23,L,.012),mat(o.cape),0,-L/2,0,cp);M(box(.25,.025,.03),mat(A.trim,'gold'),0,0,.01,cp)}
+ if(o.cape){const cp=Gp(to,0,.2,-.078);R.cape=cp;const L=o.capeLen||(o.robe?.42:.36);M(box(.23,L,.012),mat(o.cape),0,-L/2,0,cp);M(box(.25,.025,.03),mat(A.trim,'gold'),0,0,.01,cp)}
  return R}
 /* held props: the hand's +y points back up the arm, so props are tilted to stand upright or point forward */
 function hold(R,side,prop,style){const h=R['hn'+side],el='el'+side;h.add(prop);
@@ -493,6 +516,8 @@ const HEAD={
   const ng=M(cyl(.1,.135,.06,16,1),mat(A.metal,'metal'),0,.06,-.02,hd);ng.scale.z=.9;M(tor(.088,.008),mat(A.trim,'gold'),0,.085,0,hd).rotation.x=Math.PI/2;
   for(const s of[1,-1]){const c=M(box(.014,big?.16:.11,.01),mat(A.trim,'gold'),s*.04,.2,.06,hd);c.rotation.z=-s*.45}if(big)M(sph(.022,8,6),mat(A.plume,'shiny'),0,.16,.08,hd)},
  jingasa:(A,R,c)=>{M(cone(.15,.07,16),mat(c,'shiny'),0,.16,0,R.head);M(sph(.012,6,4),mat(A.trim,'gold'),0,.2,0,R.head)},
+ turban:(A,R,c,jewel)=>{const hd=R.head,m=mat(c);const t=M(sph(.092,14,10),m,0,.1,-.005,hd);t.scale.set(1,.72,1.02);for(const[y,r]of[[.06,.086],[.11,.083]])M(tor(r,.018,Math.PI*2,18),m,0,y,0,hd).rotation.x=Math.PI/2+.12;
+  if(jewel){M(sph(.018,8,6),glowMat('#ff3a4a'),0,.11,.092,hd);const p=M(box(.02,.09,.006),mat('#f4ecd8','shiny'),0,.18,.07,hd);p.rotation.x=-.3}},
  hachimaki:(A,R,c)=>{M(tor(.078,.012),mat(c),0,.1,0,R.head).rotation.x=Math.PI/2;M(box(.04,.06,.01),mat(c),0,.08,-.085,R.head)},
  kettle:(A,R)=>{M(cyl(.14,.14,.012,18),mat(A.metal,'metal'),0,.1,0,R.head);const h=new THREE.Mesh(G('ket',()=>new THREE.SphereGeometry(.082,14,8,0,Math.PI*2,0,Math.PI*.5)),mat(A.metal,'metal'));h.position.y=.1;h.castShadow=true;R.head.add(h)},
  greathelm:(A,R)=>{const hd=R.head;M(cyl(.088,.09,.18,16),mat(A.metal,'metal'),0,.08,0,hd);M(cyl(.088,.088,.02,16),mat(A.metal,'metal'),0,.17,0,hd);M(box(.11,.012,.02),mat('#111'),0,.1,.085,hd);M(box(.012,.09,.02),mat(A.trim,'gold'),0,.06,.088,hd);M(cone(.03,.12,8),mat(A.plume),0,.23,0,hd)},
@@ -572,12 +597,51 @@ function buildMounted(A,k,cfg){const root=Gp(),piv=Gp(root,0,0,-.16),bd=Gp(piv,0
  if(cfg.hx=='plume')M(cone(.03,.1,8),mat(A.plume),0,.13,-.02,hd);
  if(cfg.hx=='nemes'){for(const s of[1,-1])M(box(.02,.12,.01),nemesMat,s*.02,.12,-.03,hd)}
  if(cfg.hx=='chanfron'){M(box(.07,.16,.05),mat(A.metal,'metal'),0,.06,.03,hd);M(cone(.012,.07,6),mat(A.trim,'gold'),0,.16,.04,hd)}
+ if(cfg.noRider)return{root,R:{rest:{}},Hs,sc:1};
  const rd=Gp(bd,0,cat?.17:.2,-.02),rc=cfg.rider,R=human(rd,A,resO(A,rc.o));gear(R,A,k,rc);
  return{root,R,Hs,sc:1.08}}
+/* ---------- the Rook is a chariot (the old "rukh"): two of the army's mounts pull a wheeled car with a driver ---------- */
+function buildChariot(A,k){const root=Gp(),bd=Gp(root),N=A.chariot||A.pc.N,P=A.pc.P,wood=mat('#5a3a22','wood'),gold=mat(A.trim,'gold'),panel=mat(A.cloth2),dark=mat('#2a1c12','wood');
+ const team=Gp(bd,0,0,.2),Hs={pivot:team,body:team,legs:[],wheels:[]};
+ for(const x of[.085,-.085]){const h=buildMounted(A,k,Object.assign({},N,{noRider:1,rider:null,legs8:0}));h.root.position.x=x;h.root.scale.setScalar(.58);team.add(h.root);
+  Hs.legs.push(...h.Hs.legs);Hs.tail=Hs.tail||h.Hs.tail;Hs.neck=Hs.neck||h.Hs.neck;if(h.Hs.wings)(Hs.wings=Hs.wings||[]).push(...h.Hs.wings)}
+ M(box(.2,.025,.04),wood,0,.25,.24,bd);M(box(.025,.025,.34),wood,0,.18,.0,bd);
+ const car=Gp(bd,0,0,-.17);M(box(.27,.025,.2),wood,0,.13,0,car);M(box(.27,.17,.025),panel,0,.22,.1,car);for(const s of[1,-1])M(box(.025,.13,.2),panel,s*.135,.2,0,car);
+ M(box(.29,.02,.03),gold,0,.31,.1,car);for(const s of[1,-1])M(box(.03,.02,.22),gold,s*.135,.27,0,car);
+ const em=M(box(.11,.11,.006),mat(A.m),0,.22,.115,car);M(cyl(.012,.012,.32,8),dark,0,.1,0,car).rotation.z=Math.PI/2;
+ for(const s of[1,-1]){const w=Gp(car,s*.165,.1,0);const rim=M(tor(.095,.014,Math.PI*2,22),wood,0,0,0,w);rim.rotation.y=Math.PI/2;M(tor(.1,.006,Math.PI*2,22),gold,0,0,0,w).rotation.y=Math.PI/2;
+  M(cyl(.026,.026,.05,10),gold,0,0,0,w).rotation.z=Math.PI/2;for(let i=0;i<4;i++){const sp=M(box(.012,.185,.012),dark,0,0,0,w);sp.rotation.x=i*Math.PI/4}Hs.wheels.push(w)}
+ const dv=Gp(car,0,.14,-.01);dv.scale.setScalar(.62);const dc=Object.assign({},P,{sh:null});const R=human(dv,A,resO(A,dc.o||{}));gear(R,A,k,dc);
+ R.driver=R.body;R.body=bd;return{root,R,Hs,sc:.92}}
+/* ---------- a war elephant with a rider in a howdah ---------- */
+function buildElephant(A,k,cfg){const root=Gp(),piv=Gp(root,0,0,-.1),bd=Gp(piv,0,0,.1),sk=mat(cfg.coat||'#8a8f96','skin'),ivory=mat('#f2ece0','shiny');
+ const Hs={pivot:piv,body:bd,legs:[],tail:Gp(bd,0,.46,-.25),neck:Gp(bd)};
+ const tb=M(sph(.19,18,14),sk,0,.44,0,bd);tb.scale.set(.95,.9,1.3);
+ for(const z of[.13,-.13])for(const x of[.09,-.09]){const up=Gp(bd,x,.36,z);M(cyl(.055,.05,.2,12),sk,0,-.1,0,up);const kn=Gp(up,0,-.2,0);M(cyl(.05,.058,.16,12),sk,0,-.08,0,kn);M(cyl(.06,.06,.02,12),ivory,0,-.155,0,kn);Hs.legs.push({up,kn,front:z>0,x})}
+ const hd=Gp(bd,0,.5,.25);M(sph(.13,16,12),sk,0,0,.02,hd);
+ for(const s of[1,-1]){const e=M(sph(.12,14,10),sk,s*.12,.0,-.03,hd);e.scale.set(.18,1,.85);M(sph(.016,8,6),mat('#111','shiny'),s*.07,.03,.11,hd);
+  const t=M(cone(.022,.17,8),ivory,s*.06,-.08,.13,hd);t.rotation.x=1.9}
+ let seg=Gp(hd,0,-.02,.12);for(let i=0;i<4;i++){M(cyl(.045-i*.008,.04-i*.008,.09,10),sk,0,-.04,0,seg);const n=Gp(seg,0,-.085,0);n.rotation.x=i<2?.25:-.35;seg=n}
+ M(cap(.012,.12),sk,0,-.06,0,Hs.tail);Hs.tail.rotation.x=-.3;
+ M(box(.3,.03,.34),mat(A.cloth2),0,.62,0,bd);for(const s of[1,-1])M(box(.012,.16,.3),mat(A.cloth2),s*.16,.53,0,bd);M(box(.32,.02,.36),mat(A.trim,'gold'),0,.605,0,bd);
+ const how=Gp(bd,0,.63,-.02);M(box(.22,.08,.2),mat(A.m),0,.05,0,how);M(box(.24,.015,.22),mat(A.trim,'gold'),0,.095,0,how);
+ const rd=Gp(bd,0,.55,-.02),rc=cfg.rider,R=human(rd,A,resO(A,rc.o));gear(R,A,k,rc);
+ return{root,R,Hs,sc:1.05}}
+/* ---------- the Pirates' Rook: a rowboat with a pirate pulling the oars ---------- */
+function buildRowboat(A,k){const root=Gp(),bd=Gp(root),wood=mat('#7a5230','wood'),dark=mat('#4a2e18','wood'),Hs={pivot:bd,body:bd,legs:[],oars:[],tail:Gp(bd),neck:Gp(bd)};
+ const hm=wood.clone();hm.side=THREE.DoubleSide;const hull=M(G('hull',()=>new THREE.SphereGeometry(1,22,10,0,Math.PI*2,Math.PI/2,Math.PI/2)),hm,0,.2,.02,bd);hull.scale.set(.17,.17,.36);
+ const rim=M(tor(1,.06,Math.PI*2,28),dark,0,.2,.02,bd);rim.rotation.x=Math.PI/2;rim.scale.set(.17,.36,.17);
+ const st=M(tor(1,.05,Math.PI*2,28),mat(A.cloth2),0,.14,.02,bd);st.rotation.x=Math.PI/2;st.scale.set(.155,.33,.155);
+ for(const z of[.17,-.14])M(box(.26,.02,.06),dark,0,.17,z,bd);M(box(.05,.05,.04),dark,0,.2,.38,bd);
+ M(cyl(.008,.008,.32,6),dark,0,.34,-.28,bd);M(box(.004,.08,.12),mat('#111'),0,.45,-.34,bd);M(box(.005,.03,.03),mat('#f2efe6'),0,.45,-.32,bd);
+ for(const s of[1,-1]){const o=Gp(bd,s*.16,.22,-.02);const sh=M(cyl(.008,.008,.42,6),dark,s*.13,0,0,o);sh.rotation.z=s*1.25;M(box(.012,.05,.09),dark,s*.31,-.07,0,o);Hs.oars.push({o,s})}
+ const rd=Gp(bd,0,-.06,-.03);rd.rotation.y=Math.PI;const pc=Object.assign({},A.pc.P,{sh:null,r:null}),R=human(rd,A,resO(A,Object.assign({},pc.o||{},{seated:1})));gear(R,A,k,pc);
+ R.driver=R.body;R.body=bd;return{root,R,Hs,sc:1}}
 /* ---------- every piece is built from its army's data ---------- */
 const SCALE={P:1,N:1.08,B:1.12,R:1,Q:1.2,K:1.3};
 function buildPiece(t,A,k){const cfg=A.pc[t];
- if(cfg.rook)return buildRook(A,k,cfg);
+ if(t=='R')return cfg.boat?buildRowboat(A,k):buildChariot(A,k);
+ if(cfg.mount=='elephant')return buildElephant(A,k,cfg);
  if(cfg.mount)return buildMounted(A,k,cfg);
  const root=Gp(),R=human(root,A,resO(A,cfg.o||{}));gear(R,A,k,cfg);return{root,R,sc:cfg.sc||SCALE[t]}}
 const BUILD={};for(const t of 'PNBRQK')BUILD[t]=(A,k)=>buildPiece(t,A,k);
@@ -665,7 +729,11 @@ Object.assign(sfx,{
  gun:()=>{noise(0,.28,.9,3200,260,'lowpass');noise(0,.05,.5,6000);tone(150,0,.14,'square',.1,55)},
  blast:()=>{noise(0,.7,1,2600,110,'lowpass');noise(0,.07,.7,6500);tone(90,0,.55,'sine',.6,28)},
  warcry:()=>{tone(240,0,.7,'sawtooth',.06,420);tone(360,0,.7,'sawtooth',.035,560);noise(0,.65,.14,1100,2600)},
- growl:()=>{tone(85,0,.6,'sawtooth',.09,62);noise(0,.55,.22,520,240)}
+ /* a jaguar: a low, rasping, pulsing growl, and a short raspy roar when it strikes */
+ growl:()=>{for(let i=0;i<7;i++){const t=i*.1;tone(78+(i%2)*9,t,.13,'sawtooth',.085,64);noise(t,.11,.16,420,180)}tone(150,0,.75,'square',.025,95)},
+ trumpet:()=>{tone(380,0,.28,'sawtooth',.07,760);tone(760,.22,.6,'sawtooth',.075,520);tone(190,0,.8,'square',.03,250);noise(0,.7,.07,1600,900)},
+ fire:()=>{noise(0,.7,.28,900,260);noise(.08,.5,.12,2400,1200);tone(90,0,.5,'sawtooth',.05,55)},
+ roar:()=>{tone(230,0,.75,'sawtooth',.1,95);tone(118,0,.85,'sawtooth',.1,70);tone(345,.02,.45,'square',.035,150);noise(0,.8,.32,1300,300);noise(.05,.5,.18,2600,700)}
 });
 
 /* ---------- recorded sounds (Kenney RPG Audio, CC0) ---------- */
@@ -676,7 +744,7 @@ function smp(n,vol=.6,rate=1,dl=0){if(SKIP)return;const a=AC();if(!a)return;load
 const rnd=a=>a[Math.random()*a.length|0];
 const STEPS=['step1','step2','step3','step4','step5','step6'];
 function footstep(f){if(f.t=='N'){if(!SKIP&&!muted){tone(140,0,.07,'sine',.32,60);tone(120,.06,.07,'sine',.26,55)}smp(rnd(STEPS),.25,1.6)}
- else if(f.t=='R'){smp('thud',.35,.7+Math.random()*.1);smp(rnd(['stone1','stone2']),.18,.7)}
+ else if(f.t=='R'){if(!SKIP&&!muted){tone(140,0,.07,'sine',.28,60);tone(120,.06,.07,'sine',.22,55)}smp(rnd(['wood1','wood2','wood3']),.14,.6+Math.random()*.1)}
  else{smp(rnd(STEPS),f.t=='K'?.5:.32,(f.t=='K'?.8:1)+Math.random()*.12);if(f.t=='K'||f.t=='Q'||f.t=='B')smp(rnd(['mstep1','mstep2','mstep3','mstep4','mstep5']),.22,.9+Math.random()*.15)}}
 /* ---------- tweens (tap to skip finishes them all at once) ---------- */
 const TW=new Set();let skipFn=null;
@@ -738,7 +806,7 @@ function restArms(f,k){const R=f.R;for(const s of['L','R']){if(R['sh'+s])R['sh'+
  if(R.torso){R.torso.rotation.x=lerp(R.torso.rotation.x,0,k);R.torso.rotation.y=lerp(R.torso.rotation.y,0,k)}if(R.body&&f.t=='R'){R.body.rotation.x=lerp(R.body.rotation.x,0,k);R.body.rotation.z=lerp(R.body.rotation.z,0,k)}}
 /* walking pose: legs stride, arms swing, body bobs; horses gallop, towers waddle */
 function pose(f,ph,a){const R=f.R,s=Math.sin(ph);
- if(f.Hs){const H2=f.Hs;H2.legs.forEach(L=>{const o=(L.front?0:2.3)+(L.x>0?.45:0);L.up.rotation.x=Math.sin(ph+o)*.6*a;L.kn.rotation.x=Math.max(0,-Math.cos(ph+o))*.95*a});
+ if(f.Hs){const H2=f.Hs;H2.legs.forEach(L=>{const o=(L.front?0:2.3)+(L.x>0?.45:0);L.up.rotation.x=Math.sin(ph+o)*.6*a;L.kn.rotation.x=Math.max(0,-Math.cos(ph+o))*.95*a});if(H2.wheels)for(const w of H2.wheels)w.rotation.x=ph*1.3;if(H2.oars)for(const{o,s}of H2.oars){o.rotation.y=-s*Math.sin(ph)*.6*a;o.rotation.z=s*Math.max(0,Math.cos(ph))*.25*a}
   H2.body.rotation.x=Math.sin(ph)*.07*a;H2.body.position.y=Math.abs(Math.sin(ph))*.05*a;if(R.body)R.body.position.y=Math.abs(Math.cos(ph))*.03*a;return}
  if(f.t=='R'){R.body.rotation.z=s*.13*a;R.body.position.y=Math.abs(s)*.08*a;return}
  if(R.hipL){R.hipL.rotation.x=s*.6*a;R.hipR.rotation.x=-s*.6*a;R.knL.rotation.x=Math.max(0,Math.sin(ph-1.3))*.9*a;R.knR.rotation.x=Math.max(0,Math.sin(ph-1.3+Math.PI))*.9*a}
@@ -808,7 +876,7 @@ function arcTo(o,a,b,h,ms,orient){const up=v3(0,0,1),d=new THREE.Vector3();retur
 function arrowMesh(A){const g=new THREE.Group();M(cyl(.008,.008,.5,6),mat('#6b4220','wood'),0,0,0,g).rotation.x=Math.PI/2;const h=M(cone(.022,.07,8),mat('#dfe5ee','metal'),0,0,.28,g);h.rotation.x=Math.PI/2;
  for(let i=0;i<3;i++){const f=M(box(.004,.04,.08),mat(A.cloth2),0,0,-.22,g);f.rotation.z=i*Math.PI*2/3}return g}
 function impactSnd(A,V,t){const r=()=>.9+Math.random()*.2;
- if(V.t=='R'){smp(rnd(['stone1','stone2']),1,.8);smp(rnd(V.army=='norse'?['wood1','wood2','wood3']:['stone1','stone2']),.8,.6,.08);smp('thud',.7,.6);return}
+ if(V.t=='R'){smp(rnd(['wood1','wood2']),1,.8);smp(rnd(['wood1','wood2','wood3']),.8,.6,.08);smp('thud',.7,.6);return}
  if(t=='Q'){smp('glass',.55,r());smp(rnd(['metal1','metal2','metal3']),.6,r())}
  else if(t=='K'||t=='R'){smp(rnd(['punch1','punch2']),.9,.8);smp('thud',.7)}
  else smp(rnd(['clang1','clang2','clang3']),.7,r());
@@ -819,7 +887,7 @@ function impactSnd(A,V,t){const r=()=>.9+Math.random()*.2;
 
 /* ---------- overlays on the board: health bars, speech bubbles, big announcements ---------- */
 const OV=$('#ov'),OVL=new Set(),_v=new THREE.Vector3();
-const topH=f=>f.t=='R'?.92:f.Hs?1.02:f.t=='K'?.9:.8;
+const topH=f=>f.t=='R'?.78:f.Hs?1.02:f.t=='K'?.9:.8;
 function ovAdd(el,a){OV.appendChild(el);const o={el,a};OVL.add(o);updOV();return o}
 function ovDel(o){if(!o)return;OVL.delete(o);o.el.remove()}
 function updOV(){if(!OVL.size)return;const w=view.clientWidth,h=view.clientHeight;
@@ -971,10 +1039,31 @@ const RECIPES={
   await all(armTo(R,'R',.35,-.1,170,EA.in),lean(R,.3,170,EA.in),lunge(c,.18,170,EA.in));flashAt(chestOf(c.V,.5),'#fff6d0',1.8);c.after=off},
  /* Aztec */
  macuahuitl:async c=>{await goNear(c,.62);await sSide(c);c.hit();await sOver(c,'R',{w:320,d:170})},
+ /* the Aztec chariot driver hurls two darts with an atlatl (spear-thrower) */
+ atlatl:async c=>{const A=c.A,R=c.R;await turnTo(A,c.ang);
+  for(let i=0;i<2;i++){const d=Gp(),sh=M(cyl(.008,.008,.42,6),mat('#7a5230','wood'),0,0,0,d);sh.rotation.x=Math.PI/2;M(cone(.022,.07,6),mat('#16161c','shiny'),0,0,.24,d).rotation.x=Math.PI/2;for(const s of[1,-1])M(box(.004,.035,.07),mat(c.AR.plume,'shiny'),s*.012,0,-.19,d);
+   const st=A.root.position.clone();st.y+=.45*A.s0;d.position.copy(st);scene.add(d);
+   await armTo(R,'R',-2.8,-.3,220);armTo(R,'R',-.3,-.1,120);sfx.whoosh();
+   const tg=chestOf(c.V,.35).add(v3((i-.5)*.1,0,0)),prev=st.clone(),ms=Math.min(560,240+c.dist*60);
+   tw(ms,()=>{if(d.position.distanceTo(prev)>1e-4){d.lookAt(d.position.clone().multiplyScalar(2).sub(prev));prev.copy(d.position)}},EA.lin);
+   await arcTo(d,st,tg,.3+c.dist*.06,ms);smp(rnd(['wood1','wood2']),.8);c.hit(.3);W(250).then(()=>scene.remove(d))}},
+ /* the pirate in the rowboat lobs a flaming bottle that bursts into a fireball */
+ fireBottle:async c=>{const A=c.A,R=c.R;await turnTo(A,c.ang);const g='#2f8a4a';
+  const bt=Gp();M(cyl(.035,.04,.11,10),mat(g,'shiny'),0,0,0,bt);M(cyl(.013,.018,.06,8),mat(g,'shiny'),0,.08,0,bt);M(box(.02,.04,.02),mat('#e8e2d2'),0,.12,0,bt);const fl=spr(GLOW,'#ff8a2a',.16);fl.position.y=.15;bt.add(fl);
+  const st=A.root.position.clone();st.y+=.42*A.s0;bt.position.copy(st);scene.add(bt);smp('click',.5);
+  await armTo(R,'R',-2.6,-.4,260);await W(90);armTo(R,'R',-.5,-.2,140);sfx.whoosh();
+  const tg=chestOf(c.V,.35),ms=Math.min(720,320+c.dist*80);tw(ms,k=>{bt.rotation.x=k*9;bt.rotation.z=k*4},EA.lin);await arcTo(bt,st,tg,.6+c.dist*.12,ms);scene.remove(bt);
+  smp('glass',.9);sfx.fire();flashAt(tg,'#ff7a1a',2.4);sparks(tg,30,'#ffb04a',2.4);smokeAt(tg,10,'#3a3030',.5,.3,.5);shake(.12);c.hit(.4);
+  for(let i=0;i<3;i++){await W(150);const q=tg.clone().add(v3((Math.random()-.5)*.3,(Math.random()-.5)*.1,(Math.random()-.5)*.3));flashAt(q,'#ff9a3a',1.3);sparks(q,8,'#ff6a1a',1.2)}},
+ tusks:async c=>{const A=c.A,H2=A.Hs;await turnTo(A,c.ang);sfx.trumpet();await tw(420,k=>H2.pivot.rotation.x=-.42*EA.out(k));
+  await all(leapTo(c,c.so(.45),.12,480),tw(480,k=>H2.pivot.rotation.x=lerp(-.42,.12,k)));smp('thud',1,.6);shake(.2);c.hit(.35);
+  await tw(220,k=>H2.pivot.rotation.x=lerp(.12,-.3,k));sfx.trumpet();await tw(160,k=>H2.pivot.rotation.x=lerp(-.3,.15,k),EA.in);smp('thud',1,.5);shake(.22);c.hit(.3);await tw(240,k=>H2.pivot.rotation.x=lerp(.15,0,k))},
  pounce:async c=>{const A=c.A,H2=A.Hs;await turnTo(A,c.ang);sfx.growl();await tw(300,k=>H2.pivot.rotation.x=.18*k);
   await all(leapTo(c,c.so(.4),.7,460),tw(460,k=>H2.pivot.rotation.x=lerp(.18,-.35,Math.sin(k*Math.PI/2))));
   for(let i=0;i<2;i++){await tw(110,k=>H2.pivot.rotation.x=lerp(-.1,.22,k));smp(rnd(['punch1','punch2']),.7);c.hit(.25);await tw(110,k=>H2.pivot.rotation.x=lerp(.22,-.1,k))}
-  sfx.growl();await sOver(c,'R',{w:200,d:130,l:0});unrear(c)},
+  /* the jaguar itself finishes the fight: it rears up and swats down with a roar */
+  sfx.growl();await tw(300,k=>H2.pivot.rotation.x=lerp(-.1,-.6,EA.out(k)));await W(80);sfx.roar();
+  await tw(150,k=>H2.pivot.rotation.x=lerp(-.6,.28,k),EA.in);smp(rnd(['punch1','punch2']),.9);shake(.14);c.hit(.3);await tw(240,k=>H2.pivot.rotation.x=lerp(.28,0,k))},
  swoop:async c=>{const A=c.A,R=c.R;lock(c);await turnTo(A,c.ang);sfx.whoosh();await all(armZ(R,'L',1.4,260),armZ(R,'R',-1.4,260),armTo(R,'L',0,0,260),armTo(R,'R',0,0,260));
   const a=A.root.position.clone(),up=c.so(1.05);await tw(520,k=>{A.root.position.lerpVectors(a,up,k);A.root.position.y=1.5*Math.sin(k*Math.PI/2)},EA.out);
   await tw(320,k=>{const f=Math.sin(k*Math.PI*4)*.35;R.shL.rotation.z=1.4+f;R.shR.rotation.z=-1.4-f});
@@ -1034,7 +1123,7 @@ const RECIPES={
 const RV={hoplite:'skewers',bashStab:'stabs',khopesh:'slashes',berserk:'chops down',arrowMount:'shoots down',orb:'blasts',cannon:'blasts',lightning:'zaps',slam:'crushes',
  quickSlash:'slices down',leapCut:'cuts down',naginataSpin:'sweeps away',shoulderCharge:'barges over',flurry:'out-slashes',ceremonial:'honorably defeats',
  shieldBash:'bashes down',cleave:'cleaves',maceFlash:'bonks',shieldWall:'flattens',lanceCharge:'lances',glowFinisher:'strikes down',
- macuahuitl:'whacks',pounce:'pounces on',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
+ macuahuitl:'whacks',pounce:'pounces on',tusks:'tramples',fireBottle:'firebombs',atlatl:'spears',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
  passBy:'rides down',bowShot:'shoots down',trample:'tramples',whirlwind:'whirls through',tripleArrow:'pins down',
  dirkJab:'jabs down',targeCombo:'outfights',logSlam:'flattens',spinSweep:'sweeps away',warcryCleave:'cleaves',
  spearThrust:'skewers',scimitar:'slashes',doubleSpear:'spins past',wickerSpear:'pokes down',twinDance:'dances past',goldenSpear:'strikes down',
@@ -1302,6 +1391,12 @@ function choosePromo(c){return new Promise(done=>{
  const end=t=>{ov.remove();document.removeEventListener('keydown',key);done(t)},key=e=>{if(e.key=='Escape')end(null)};
  ov.querySelectorAll('.pg button').forEach(b=>b.onclick=()=>{AC();smp&&smp('cloth1',.4);end(b.dataset.t)});ov.querySelector('.back').onclick=()=>end(null);
  document.addEventListener('keydown',key);document.body.appendChild(ov);ov.querySelector('.pg button').focus()})}
+/* ---------- full screen: hide everything but the board ---------- */
+function setFull(on){document.body.classList.toggle('full',on);const d=document,el=d.documentElement;
+ if(on){const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq)try{const r=rq.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+ else if(d.fullscreenElement||d.webkitFullscreenElement){const ex=d.exitFullscreen||d.webkitExitFullscreen;try{const r=ex.call(d);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+$('#fullBtn').onclick=()=>setFull(true);$('#fullX').onclick=()=>setFull(false);
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&document.body.classList.contains('full'))setFull(false)}));
 
 /* ---------- two-phone play (direct phone-to-phone link, no accounts) ---------- */
 const CH='ABCDEFGHJKMNPQRSTUVWXYZ',PFX='maxmythchess-';

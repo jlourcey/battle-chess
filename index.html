@@ -152,6 +152,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
 .fa .inn>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 3px #0009)}
 .wp{position:absolute;pointer-events:none}
 .wp svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* full screen: only the board (plus a small turn label and a close button) */
+#fullX{display:none}
+body.full .wrap{max-width:none;padding:44px 0 0;min-height:100svh;display:grid;place-items:center;box-sizing:border-box}
+body.full .wrap>*:not(.view):not(.frame):not(#status){display:none!important}
+body.full #status{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;margin:0;padding:4px 14px;border-radius:999px;background:#000b;font-size:.95rem;pointer-events:none;white-space:nowrap}
+body.full #fullX{display:grid;place-items:center;position:fixed;top:8px;right:8px;z-index:31;width:42px;height:42px;border-radius:50%;background:#000b;color:#fff;border:1px solid #fff5;font-size:20px;cursor:pointer}
+body.full .frame{width:min(100vw,calc(100svh - 50px));min-width:0}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <div class="wrap">
@@ -173,11 +181,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd970;outline-offse
     <button class="btn go" id="overBtn" hidden>Results</button>
     <button class="btn hintb" id="hintBtn" hidden>💡 Hint</button>
     <button class="btn" id="undoBtn">Undo</button>
+    <button class="btn" id="fullBtn">⛶ Full screen</button>
     <button class="tog" id="sceneBtn" aria-pressed="true"><i></i>Battle animations</button>
     <button class="btn" id="leaveBtn" hidden>Leave online game</button>
   </div>
-  <p class="hint">Eleven armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="3d.html" style="color:var(--gold)">Play in 3D</a></p>
+  <p class="hint">Twelve armies, each with its own battle moves. Tap a warrior, then tap a glowing square. A red square means that move would put your own King in danger. Tap the board during a battle to skip it. <a href="3d.html" style="color:var(--gold)">Play in 3D</a></p>
 </div>
+<button id="fullX" aria-label="Exit full screen">✕</button>
 <div class="modal" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupT"><div class="card">
   <h2 id="setupT">Choose your battle</h2>
   <div class="seg" id="modeSeg">
@@ -292,7 +302,7 @@ const ARMIES={
    R:{rook:'steppyramid'},
    Q:{o:{robe:1,robeC:'#f2ead8',hem:'@plume',collar:'@trim',longHair:1},hd:[['featherBand',['#1fb59a','#e8b23a','#c8302a']]],r:['macuahuitl'],l:['macuahuitl']},
    K:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',cape:'@plume'},hd:[['penacho',['#1fb59a','#2fd0b0','#e8b23a']]],r:['macuahuitl']}},
-  cap:{P:'macuahuitl',N:'pounce',B:'swoop',R:'clubSlam',Q:'doubleSpin',K:'ritual'},
+  cap:{P:'macuahuitl',N:'pounce',B:'swoop',R:'atlatl',Q:'doubleSpin',K:'ritual'},
   say:{atk:['For the Sun!','Jaguar POWER!','Feathers and fury!','Here comes the obsidian!'],def:['My feathers are ruined!','Too much hot chocolate…','The sun set early today.','Ouch, that was pointy!']}},
  mongol:{name:'Mongols',adj:'Mongol',m:'#3d6fb8',z:'#101e38',cloth:'#3d6fb8',cloth2:'#8a5a2a',metal:'#a8a090',trim:'#d8a840',skin:'#d9a874',hair:'#1a1410',plume:'#7a3a2a',horse:'#8a6040',stone:'#efe6d2',roof:'#c8302a',glow:'#aee0ff',
   emb:'<path d="M8 4.5q9 7.5 0 15" fill="none" stroke="#e8c87a" stroke-width="2"/><path d="M8 4.5v15" stroke="#f2ead8" stroke-width=".8"/><path d="M6.5 12h11.5M18 12l-2.4-1.8M18 12l-2.4 1.8" stroke="#f2ead8" stroke-width="1.4" fill="none"/>',
@@ -333,18 +343,30 @@ const ARMIES={
   pc:{P:{o:{kilt:'#3a3a48',legs:'#3a3a48',sash:'@cloth2',boot:'#1a1410'},hd:[['bandana','@cloth2']],r:['cutlass']},
    N:{o:{cloth:'@cloth2',kilt:'#2a2a30',legs:'#2a2a30',sash:'@trim',boot:'#1a1410',cape:'#2a2a30'},hd:[['tricorn','#2a2a30']],r:['cutlass']},
    B:{o:{cloth:'#3a3a48',kilt:'#3a3a48',legs:'#3a3a48',sash:'@cloth2',beard:'#8a8a8a',boot:'#1a1410'},hd:[['bandana','#2a2a30'],['eyepatch'],['parrot']],r:['pistol']},
-   R:{rook:'ship'},
+   R:{boat:1},
    Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',longHair:1,sash:'#2a2a30'},hd:[['tricorn','@cloth2']],r:['cutlass'],l:['cutlass']},
    K:{o:{robe:1,robeC:'#7a1a1c',hem:'@trim',cape:'#2a2a30',beard:'#2a1a10'},hd:[['captainHat'],['eyepatch']],r:['blunderbuss']}},
-  cap:{P:'quickSlash',N:'ropeSwing',B:'pistol',R:'shipCannon',Q:'flurryPistol',K:'blunderbuss'},
-  say:{atk:['Yo-ho, CHARGE!','Walk the plank!','Shiver me timbers!','Hand over the treasure!'],def:['Argh… me hat.','Davy Jones, here I come…','Me parrot will avenge me!','Who put sand in me boots?']}}
+  cap:{P:'quickSlash',N:'ropeSwing',B:'pistol',R:'fireBottle',Q:'flurryPistol',K:'blunderbuss'},
+  say:{atk:['Yo-ho, CHARGE!','Walk the plank!','Shiver me timbers!','Hand over the treasure!'],def:['Argh… me hat.','Davy Jones, here I come…','Me parrot will avenge me!','Who put sand in me boots?']}},
+ india:{name:'India',adj:'Indian',m:'#e07a1f',z:'#4a1f06',cloth:'#f4ecd8',cloth2:'#1f7a4a',metal:'#c9cdd2',trim:'#e8b83a',skin:'#b5784a',hair:'#141010',plume:'#d0302a',horse:'#8a8f96',stone:'#e8d8b8',roof:'#1f7a4a',glow:'#ffcf5a',
+  emb:'<circle cx="12" cy="12" r="8.4" fill="none" stroke="#e8b83a" stroke-width="1.8"/><path d="M12 12L19.6 12.0M12 12L17.4 17.4M12 12L12.0 19.6M12 12L6.6 17.4M12 12L4.4 12.0M12 12L6.6 6.6M12 12L12.0 4.4M12 12L17.4 6.6" stroke="#e8b83a" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="#e8b83a"/>',
+  face:{pat:'sun',bg:'#1f7a4a',fg:'#e8b83a'},
+  chariot:{mount:'horse',coat:'#ece6da',mane:'#3a2a1c'},
+  pc:{P:{o:{kilt:'@cloth',belt:'@trim',sash:'@cloth2'},hd:[['turban','#e07a1f']],r:['saber'],sh:['round',.13]},
+   N:{mount:'elephant',coat:'#8a8f96',rider:{o:{seated:1,cloth:'@cloth2',kilt:'@cloth'},hd:[['turban','#f4ecd8',1]],r:['spear',1]}},
+   B:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',beard:'#ece8e0',hairC:'#ddd8cf',sash:'@cloth'},hd:[['turban','#f4ecd8']],r:['lotus']},
+   R:{chariot:1},
+   Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',longHair:1,sash:'#e07a1f'},hd:[['diadem']],l:['bow']},
+   K:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',collar:'@trim',cape:'@cloth2',beard:'#141010'},hd:[['turban','@trim',1]],r:['saber',1]}},
+  cap:{P:'quickSlash',N:'tusks',B:'orb',R:'shoulderCharge',Q:'tripleArrow',K:'slam'},
+  say:{atk:['Jai ho!','Make way for the elephants!','Swift as the monsoon!','Feel the mighty tusks!'],def:['My turban came undone…','Too much spicy curry…','The elephant forgot me!','I need a cup of chai…']}}
 };
 const HOUSES=ARMIES,HK=Object.keys(ARMIES);
 let H={w:'greek',b:'norse'};
 const crest=k=>{const A=ARMIES[k];return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.2" fill="${A.z}" stroke="${A.trim}" stroke-width="1.2"/>${A.emb}</svg>`};
 const GLYPH={P:'♟',N:'♞',B:'♝',R:'♜',Q:'♛',K:'♚'};
 
-/* ---------- 2D piece art: bronze-statue figures in each army's colours, with the army's own headgear, weapon and tower ---------- */
+/* ---------- 2D piece art: bronze-statue figures in each army's colours, with the army's own headgear, weapon and chariot ---------- */
 const hx=h=>{h=h.replace('#','');if(h.length==3)h=h.split('').map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
 const mix=(a,b,t)=>{const x=hx(a),y=hx(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const lum=c=>{const[r,g,b]=hx(c);return(.299*r+.587*g+.114*b)/255};
@@ -366,6 +388,7 @@ const HAT={
  mongol:(T,Z,A)=>`<path d="M-7 0q0-11 7-12q7 1 7 12z" fill="${A.cloth}" stroke="${Z}" stroke-width="1.1"/><path d="M-10 1q10-5 20 0q0 4-20 0z" fill="#7a5a3a" stroke="${Z}" stroke-width="1.1"/><path d="M0-12v-3" stroke="${A.trim}" stroke-width="2"/>`,
  highland:(T,Z,A)=>`<path d="M-11-2q11-9 22 0q-11 4-22 0z" fill="${A.cloth2}" stroke="${Z}" stroke-width="1.1"/><path d="M-8-1h16v2.4h-16z" fill="#c8302a"/><circle cx="0" cy="-8.5" r="2.4" fill="#c8302a" stroke="${Z}" stroke-width=".8"/>`,
  persian:(T,Z,A)=>`<path d="M-7 1l1-14h12l1 14z" fill="${A.cloth}" stroke="${Z}" stroke-width="1.1"/><path d="M-7 -2h14" stroke="${A.trim}" stroke-width="2"/><circle cx="0" cy="-8" r="1.5" fill="${A.trim}"/>`,
+ india:(T,Z,A)=>`<path d="M-9.5 2q-3-14 9.5-15q12.5 1 9.5 15q-9.5-4-19 0z" fill="#e07a1f" stroke="${Z}" stroke-width="1.1"/><path d="M-8-3q8-6 16 2M-7-8q8-4 13 3" fill="none" stroke="${Z}" stroke-width=".8" opacity=".6"/><circle cx="0" cy="-6" r="1.7" fill="#ff3a4a" stroke="${Z}" stroke-width=".6"/>`,
  pirate:(T,Z,A)=>`<path d="M-8.2 0a8.2 8.2 0 0 1 16.4 0z" fill="${A.cloth2}" stroke="${Z}" stroke-width="1.1"/><path d="M7 -1l6 4-3 1zM7 0l5 7-3-1z" fill="${A.cloth2}" stroke="${Z}" stroke-width=".8"/><circle cx="-3" cy="-4" r="1" fill="#fff"/><circle cx="2" cy="-5" r="1" fill="#fff"/>`};
 const hat=(k,x,y,s,T,Z)=>`<g transform="translate(${x} ${y}) scale(${s})">${(HAT[k]||HAT.greek)(T,Z,ARMIES[k])}</g>`;
 /* what kind of weapon an army's piece holds, for the art and the battle props */
@@ -385,21 +408,31 @@ function wpnSvg(kind,A){const m=solid(A.metal),Z='#20140a',wd='#6b4422';
   case'bow':return`<path d="M-6-70Q30-30-6 10" fill="none" stroke="${wd}" stroke-width="5" stroke-linecap="round"/><path d="M-6-70V10" stroke="#eee" stroke-width="1.2"/>`;
   default:return`<rect x="-3" y="0" width="6" height="14" rx="2" fill="${wd}"/><path d="M-10-2h20v-5h-20z" fill="${A.trim}" stroke="${Z}" stroke-width="1"/><path d="M-4-7L-4-80L0-92L4-80L4-7z" fill="#e3e9f2" stroke="${Z}" stroke-width="1.4"/><path d="M0-10V-84" stroke="#fff" stroke-width="1" opacity=".6"/>`}}
 /* towers (rooks): one building per army, drawn on the 0..100 statue grid (ground at y=79) */
-function rookArt(k,b,t,l,ci,Z,A){const st=(d,f)=>`<path d="${d}" fill="${f}" stroke="${Z}" stroke-width="1.4" stroke-linejoin="round"/>`;
- switch(ARMIES[k].pc.R.rook){
-  case'temple':return t('M32 79h36v-4H32z')+['37','44.2','51.4','58.6'].map(x=>b(`M${x} 75V45h4.6v30z`)).join('')+t('M34 45h32v-5H34z')+b('M32 40L50 27L68 40z')+`<circle cx="50" cy="35" r="2.2" fill="${A.plume}"/>`;
-  case'pyramid':return b('M28 79L50 30L72 79z')+l('M39 55h22M34 67h32M44 44h12')+t('M45.5 40L50 30l4.5 10z');
-  case'longhouse':return b('M34 79V54h32v25z')+l('M34 62h32M34 70h32')+`<path d="M46 79v-10h8v10z" fill="${Z}"/>`+t('M29 56L50 36L71 56z')+st('M45 33L50 38L55 33l-2-4-3 3-3-3z',A.plume);
-  case'pagoda':return b('M38 79V65h24v14z')+`<path d="M46 79v-8h8v8z" fill="${Z}"/>`+t('M30 66q20-7 40 0l-5-4H35z')+b('M41 62V53h18v9z')+t('M33 54q17-6 34 0l-5-4H38z')+b('M44 50V43h12v7z')+t('M36 44q14-5 28 0l-5-4H41z')+b('M49 40V28h2v12z')+`<circle cx="50" cy="27" r="2" fill="${A.plume}"/>`;
-  case'steppyramid':return b('M31 79V71h38v8z')+b('M35 71V63h30v8z')+b('M39 63V55h22v8z')+b('M43 55V47h14v8z')+t('M47 79V47h6v32z')+b('M44 47V39h12v8z')+st('M42 39L50 32L58 39z',A.cloth2);
-  case'ger':return b('M33 79V61h34v18z')+l('M33 67h34')+`<path d="M46 79v-10a4 4 0 0 1 8 0v10z" fill="${Z}"/>`+t('M31 62Q50 36 69 62z')+st('M47 43h6v-4h-6z',A.trim)+l('M38 56q12-10 24 0');
-  case'broch':return b('M36 79L39 34h22l3 45z')+l('M37.6 42h24.8M37.3 50h25.4M37 58h26M36.6 66h26.8M36.3 74h27.4M45 34v8M55 42v8M47 50v8M53 58v8M44 66v8')+`<path d="M46 79v-8a4 4 0 0 1 8 0v8z" fill="${Z}"/>`+`<path d="M50 34V18" stroke="${Z}" stroke-width="1.4"/>`+st('M50 18h12l-3 4 3 4H50z',A.cloth2);
-  case'palace':return b('M33 79V52h34v27z')+t('M33 52h34v-4H33z')+[37,45,53,61].map(x=>t(`M${x} 79V56h2.5v23z`)).join('')+b('M38 48Q38 33 50 27Q62 33 62 48z')+st('M49 27V20h2v7z',A.trim)+`<circle cx="50" cy="19" r="2" fill="${A.trim}"/>`;
-  case'ship':return b('M26 63h48l-7 16H33z')+l('M29 69h42')+t('M24 63h52v-3H24z')+`<path d="M49.5 60V16" stroke="${Z}" stroke-width="2.6"/>`+st('M51 20h17l-3 32H51z','#efe8d8')+st('M48 22h-14l3 24h11z','#efe8d8')+st('M50 16h9l-2 3 2 3h-9z','#2a2a2e')+`<circle cx="54" cy="19" r="1.1" fill="#fff"/>`;
-  default:return b('M35 79L37 34h26l2 45z')+l('M36.6 42h26.9M36.3 50h27.5M36 58h28M35.6 66h28.8M35.3 74h29.4M44 34v8M56 34v8M50 42v8M42 50v8M58 50v8M50 58v8M44 66v8M56 66v8')
-   +`<path d="M45 79v-9a5 5 0 0 1 10 0v9z" fill="${Z}"/>`+t('M33 36h34v-4H33z')+b('M33 32V21h7v5h6v-5h8v5h6v-5h7v11z')+b('M43 21v-8h14v8z')+st('M50 13V5h9l-2 3 2 3h-9',A.cloth2)}}
+/* the Rook is a chariot (the old "rukh"): a small team animal pulls a wheeled car with a driver from the army */
+/* the Pirates' Rook is a rowboat with a pirate pulling the oars */
+function boatArt(k,b,t,l,st,ci,Z,A,G,T){return `<path d="M50 70V30" stroke="${Z}" stroke-width="0"/>`
+  +st('M44 54L20 76',2.6,'#6b4422')+st('M56 54L80 76',2.6,'#6b4422')
+  +b('M45 58L46 46h8l1 12z')+t('M45 52h10v2.6H45z')+ci(50,40,5.2)+hat(k,50,40,.72,T,Z)+ci(44,54,2.4,T)+ci(56,54,2.4,T)
+  +`<path d="M74 66V36" stroke="${Z}" stroke-width="1.6"/><path d="M74 36h12v8H74z" fill="#1a1a1e" stroke="${Z}" stroke-width="1"/><circle cx="80" cy="40" r="1.6" fill="#f2efe6"/>`
+  +b('M22 62h56q-3 17-20 17H42q-17 0-20-17z')+t('M20 62h60v-3.4H20z')+l('M25 69h50')
+  +`<path d="M18 79l5-5M82 79l-5-5" stroke="#6b4422" stroke-width="3" stroke-linecap="round"/>`}
+function chariotArt(k,b,t,l,st,ci,Z,A,G,T){if(A.pc.R.boat)return boatArt(k,b,t,l,st,ci,Z,A,G,T);const jag=A.pc.N.mount=='jaguar';
+ const horse=st('M67 52q10 2 10 14q0 6-4 10',3.5,T)+st('M60 60L58 70L57 79',5)+st('M66 58L68 68L66 79',5)
+  +`<ellipse cx="55" cy="53" rx="15" ry="9.5" transform="rotate(-20 55 53)" fill="${G}" stroke="${Z}" stroke-width="1.4"/>`
+  +st('M45 52L40 64L41 79',4.5)+st('M49 55L46 67L48 79',4.5)+t('M54 79h6v-3h-6zM63 79h6v-3h-6zM38 79h6v-3h-6zM45 79h6v-3h-6z')
+  +b('M49 47C46 39 44 32 42 24L40 15L36 20C31 20 26 23 24 27L26 31C29 30 32 31 34 32L38 40C38 44 40 48 43 50Z')
+  +(jag?[[52,50],[58,56],[47,40],[60,47],[43,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="none" stroke="${Z}" stroke-width="1.3"/>`).join(''):st('M42 22c3 6 5 13 7 21M45 20c2 4 4 8 5 13',3,T))
+  +`<circle cx="35" cy="24" r="1.6" fill="${Z}"/>`+l('M27 30q4-1 8 2');
+ const sp=[0,30,60,90,120,150].map(a=>{const r=a*Math.PI/180,x=Math.cos(r)*9.5,y=Math.sin(r)*9.5;return `M${(66-x).toFixed(1)} ${(69-y).toFixed(1)}L${(66+x).toFixed(1)} ${(69+y).toFixed(1)}`}).join('');
+ return `<g transform="translate(27 79) scale(.6) translate(-52 -79)">${horse}</g>`
+  +st('M40 61L54 63',2.6,T)
+  +b('M53 69V55q0-5 5-5h17v19z')+t('M53 55h22v-3H58q-5 0-5 3z')+l('M56 62h17')
+  +st('M63 40L67 50',4.5)+b('M60 51L62 38h9l1 13z')+t('M61 45h11v2.6H61z')+st('M62 41q-9 3-22 13',1.4,Z)+st('M62 42L52 47',3.6)+ci(51,47,2.4,T)
+  +ci(66,32,5.2)+hat(k,66,32,.7,T,Z)
+  +`<circle cx="66" cy="69" r="10" fill="none" stroke="${Z}" stroke-width="4.4"/><circle cx="66" cy="69" r="10" fill="none" stroke="${T}" stroke-width="2.4"/>`
+  +`<path d="${sp}" stroke="${Z}" stroke-width="1.4"/>`+ci(66,69,2.6,T)}
 const shieldArt=(k,x,y,s)=>{const A=ARMIES[k];return `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="12" cy="12" r="11.2" fill="${A.z}" stroke="${solid(A.trim)}" stroke-width="1.6"/>${A.emb}</g>`};
-const EMB={P:[44.6,51.5],N:[49,44],B:[44.6,57],R:[44.6,48],Q:[44.6,58],K:[44.6,40.5]};
+const EMB={P:[44.6,51.5],N:[49,44],B:[44.6,57],R:[54,52],Q:[44.6,58],K:[44.6,40.5]};
 function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url(#t_${k})`,Z=h.z;
  const b=(d,f)=>`<path d="${d}" fill="${f||G}" stroke="${Z}" stroke-width="1.4" stroke-linejoin="round"/>`;
  const t=d=>b(d,T);
@@ -412,6 +445,15 @@ function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url
   +st('M39 50q-6 8-3 17',5.5)+st('M61 50q2-8-4-13',5.5)+ci(39,50,4.5,T)+ci(61,50,4.5,T)
   +ci(50,37,7.5)+hat(k,50,37,1,T,Z)
   +`<g class="wpn" transform="translate(61 53) rotate(22) scale(.36)">${wpnSvg(wKind(k,'P'),A)}</g>`;
+ else if(p[1]=='N'&&A.pc.N.mount=='elephant'){
+  f=b('M36 79V60h7v19zM47 79V62h7v19zM59 79V62h7v19zM68 79V60h7v19z')+t('M35.5 79h8v-2.6h-8zM46.5 79h8v-2.6h-8zM58.5 79h8v-2.6h-8zM67.5 79h8v-2.6h-8z')
+  +`<ellipse cx="57" cy="54" rx="21" ry="13.5" fill="${G}" stroke="${Z}" stroke-width="1.4"/>`+st('M77 52q5 4 3 12',2.6,G)
+  +st('M27 50q-6 8-4 18q1 6 5 4',6.5,Z)+st('M27 50q-6 8-4 18q1 6 5 4',4.2,G)+ci(33,45,11)
+  +`<ellipse cx="40" cy="46" rx="6.5" ry="10" fill="${G}" stroke="${Z}" stroke-width="1.2"/>`+`<path d="M28 53q-7 4-11 0q5-1 9-4z" fill="#f4efe2" stroke="${Z}" stroke-width="1"/>`
+  +`<circle cx="30" cy="42" r="1.5" fill="${Z}"/>`+l('M40 40q3 6 0 12')
+  +b('M43 43h29v11H43z',A.cloth2)+t('M43 43h29v-2.6H43zM43 54h29v-2.4H43z')
+  +b('M53 41L55 29h8l1 12z')+t('M54 36h10v2.6H54z')+ci(59,24,4.6)+hat(k,59,24,.62,T,Z)
+  +st('M62 31L69 23',3.6)+`<g transform="translate(69 24) rotate(20) scale(.3)">${wpnSvg(wKind(k,'N'),A)}</g>`;em=false}
  else if(p[1]=='N'){const jag=ARMIES[k].pc.N.mount=='jaguar';
   f=st('M67 52q10 2 10 14q0 6-4 10',3.5,T)+st('M60 60L58 70L57 79',5)+st('M66 58L68 68L66 79',5)
   +`<ellipse cx="55" cy="53" rx="15" ry="9.5" transform="rotate(-35 55 53)" fill="${G}" stroke="${Z}" stroke-width="1.4"/>`
@@ -426,7 +468,7 @@ function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url
   +`<g transform="translate(31 56) rotate(-4) scale(.5)">${wpnSvg(wKind(k,'B')=='bow'?'bow':wKind(k,'B')=='gun'?'gun':'staff',A)}</g>`
   +ci(50,36,6)+b('M44 37q6 22 12 0q-6 5-12 0z',T)+l('M48 43v6M52 43v6')
   +b('M42 31C44 22 50 14 62 6C56 14 57 22 58 31z',A.plume)+`<ellipse cx="50" cy="31" rx="14" ry="3.2" fill="${G}" stroke="${Z}" stroke-width="1.3"/>`+t('M43 28.5h14v2.4H43z');
- else if(p[1]=='R')f=rookArt(k,b,t,l,ci,Z,A);
+ else if(p[1]=='R')f=chariotArt(k,b,t,l,st,ci,Z,A,G,T);
  else if(p[1]=='Q')f=b('M42 26c-3 10-2 20 1 26h14c3-6 4-16 1-26z',A.hair)
   +b('M32 79C34 64 39 52 43 45h14C61 52 66 64 68 79z')+l('M38 78c2-10 4-18 7-26M62 78c-2-10-4-18-7-26')+t('M44 79L50 54l6 25z')+t('M32 79q18 4 36 0v-2.4q-18 4-36 0z')
   +b('M44 45L45 33h10l1 12z')+st('M45 34q5 5 10 0',1.6,T)+st('M45.5 36q-4 6 2.5 10',4)+st('M54.5 36q4 6-2.5 10',4)+st('M43 49q7 4 14 0',2,T)+ci(50,45.5,3.2,T)
@@ -437,7 +479,7 @@ function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url
   +st('M41.5 42q-2 8 6.5 11.5',5)+st('M58.5 42q2 8-6.5 11.5',5)+`<ellipse cx="41.5" cy="40" rx="5.5" ry="3.8" fill="${T}" stroke="${Z}" stroke-width="1.2"/><ellipse cx="58.5" cy="40" rx="5.5" ry="3.8" fill="${T}" stroke="${Z}" stroke-width="1.2"/>`
   +`<path d="M48.8 56h2.4v19l-1.2 3-1.2-3z" fill="${h.tl}" stroke="${Z}" stroke-width=".9"/>`+t('M44 53.6h12v2.6H44z')+ci(50,51.5,3)+ci(50,47.6,1.6,T)
   +ci(50,30,6)+b('M45 32q5 11 10 0q-5 3-10 0z',A.hair)+t('M43 26l.5-9 3 4.5 3.5-7 3.5 7 3-4.5.5 9z')+t('M43 24h14v3H43z')+`<circle cx="50" cy="25.5" r="1.2" fill="${A.plume}"/><circle cx="46" cy="25.5" r=".8" fill="#fff"/><circle cx="54" cy="25.5" r=".8" fill="#fff"/>`;
- const e=EMB[p[1]],emb=em&&p[1]!='R'?shieldArt(k,e[0],e[1],.45):p[1]=='R'?shieldArt(k,e[0],e[1],.45):'';
+ const e=p[1]=='R'&&A.pc.R.boat?[44.6,64]:EMB[p[1]],emb=em&&p[1]!='R'?shieldArt(k,e[0],e[1],.45):p[1]=='R'?shieldArt(k,e[0],e[1],.45):'';
  return `<svg viewBox="0 0 100 100"${face?' style="transform:scaleX(-1)"':''}>${base}<g transform="translate(50 95) scale(1.17) translate(-50 -79)">${f}${emb}</g></svg>`}
 
 /* ---------- rules engine ---------- */
@@ -523,7 +565,11 @@ Object.assign(sfx,{
  gun:()=>{noise(0,.28,.9,3200,260,'lowpass');noise(0,.05,.5,6000);tone(150,0,.14,'square',.1,55)},
  blast:()=>{noise(0,.7,1,2600,110,'lowpass');noise(0,.07,.7,6500);tone(90,0,.55,'sine',.6,28)},
  warcry:()=>{tone(240,0,.7,'sawtooth',.06,420);tone(360,0,.7,'sawtooth',.035,560);noise(0,.65,.14,1100,2600)},
- growl:()=>{tone(85,0,.6,'sawtooth',.09,62);noise(0,.55,.22,520,240)}
+ /* a jaguar: a low, rasping, pulsing growl, and a short raspy roar when it strikes */
+ growl:()=>{for(let i=0;i<7;i++){const t=i*.1;tone(78+(i%2)*9,t,.13,'sawtooth',.085,64);noise(t,.11,.16,420,180)}tone(150,0,.75,'square',.025,95)},
+ trumpet:()=>{tone(380,0,.28,'sawtooth',.07,760);tone(760,.22,.6,'sawtooth',.075,520);tone(190,0,.8,'square',.03,250);noise(0,.7,.07,1600,900)},
+ fire:()=>{noise(0,.7,.28,900,260);noise(.08,.5,.12,2400,1200);tone(90,0,.5,'sawtooth',.05,55)},
+ roar:()=>{tone(230,0,.75,'sawtooth',.1,95);tone(118,0,.85,'sawtooth',.1,70);tone(345,.02,.45,'square',.035,150);noise(0,.8,.32,1300,300);noise(.05,.5,.18,2600,700)}
 });
 
 /* ---------- recorded sounds (Kenney RPG Audio, CC0) ---------- */
@@ -664,7 +710,7 @@ function walk(m){let D=0;const go=(a,b,t)=>{const to=sqEl(b),fr=sqEl(a),pe=piece
 const RV={hoplite:'skewers',bashStab:'stabs',khopesh:'slashes',berserk:'chops down',arrowMount:'shoots down',orb:'blasts',cannon:'blasts',lightning:'zaps',slam:'crushes',
  quickSlash:'slices down',leapCut:'cuts down',naginataSpin:'sweeps away',shoulderCharge:'barges over',flurry:'out-slashes',ceremonial:'honorably defeats',
  shieldBash:'bashes down',cleave:'cleaves',maceFlash:'bonks',shieldWall:'flattens',lanceCharge:'lances',glowFinisher:'strikes down',
- macuahuitl:'whacks',pounce:'pounces on',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
+ macuahuitl:'whacks',pounce:'pounces on',tusks:'tramples',fireBottle:'firebombs',atlatl:'spears',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
  passBy:'rides down',bowShot:'shoots down',trample:'tramples',whirlwind:'whirls through',tripleArrow:'pins down',
  dirkJab:'jabs down',targeCombo:'outfights',logSlam:'flattens',spinSweep:'sweeps away',warcryCleave:'cleaves',
  spearThrust:'skewers',scimitar:'slashes',doubleSpear:'spins past',wickerSpear:'pokes down',twinDance:'dances past',goldenSpear:'strikes down',
@@ -774,6 +820,14 @@ function fight(m){return new Promise(async res=>{const anims=[],waits=[];SKIP=fa
   await A_(glow,[{transform:'scale(0)'},{transform:'scale(1.6)'},{transform:'scale(1.1)'}],450);sfx.zap();
   const p=cV();await A_(glow,[{transform:`translate(0,${-s*.12}px) scale(1.1)`},{transform:`translate(${p.x-o0.x}px,${p.y-o0.y-s*.12}px) scale(1.7)`}],{duration:Math.min(700,200+dist*.9),easing:'ease-in'});glow.remove();
   A_(A,[{transform:tr(c.cur,`translateY(${-s*.12}px)`)},{transform:tr(c.cur)}],300)};
+ c.dart=async(k)=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.3},w=s*.6,b=fx('',{left:o0.x-w/2+'px',top:o0.y-4+'px',width:w+'px',height:'8px',zIndex:6},`<svg viewBox="0 0 60 8" width="100%" height="100%"><path d="M4 4h48" stroke="#7a5230" stroke-width="2"/><path d="M50 1l9 3-9 3z" fill="#16161c"/><path d="M2 1l7 3-7 3z" fill="${AR.plume}"/></svg>`);
+  sfx.whoosh();const p=cV(),dx=p.x-o0.x+(k-.5)*s*.15,dy=p.y-o0.y,h=s*.4,kf=[];for(let i=0;i<=10;i++){const t=i/10,ang=Math.atan2(dy-h*4*(1-2*t),dx)*180/Math.PI;kf.push({transform:`translate(${dx*t}px,${dy*t-h*4*t*(1-t)}px) rotate(${ang}deg)`})}
+  await A_(b,kf,{duration:Math.min(560,240+dist*.6),easing:'linear'});smp(rnd(['wood1','wood2']),.8);setTimeout(()=>b.remove(),250)};
+ c.bottle=async()=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.32},w=s*.2,b=fx('',{left:o0.x-w/2+'px',top:o0.y-w*.8+'px',width:w+'px',height:w*1.6+'px',zIndex:6},`<svg viewBox="0 0 20 32" width="100%" height="100%"><circle cx="10" cy="4" r="4.5" fill="#ffb02a" style="filter:drop-shadow(0 0 4px #ff6a1a)"/><path d="M8 7h4v6l3 3v13q0 2-2 2H7q-2 0-2-2V16l3-3z" fill="#2f8a4a" stroke="#123" stroke-width="1"/></svg>`);
+  sfx.whoosh();const p=cV(),dx=p.x-o0.x,dy=p.y-o0.y,h=s*.8,kf=[];for(let i=0;i<=10;i++){const k=i/10;kf.push({transform:`translate(${dx*k}px,${dy*k-h*4*k*(1-k)}px) rotate(${k*720}deg)`})}
+  await A_(b,kf,{duration:Math.min(720,320+dist*.8),easing:'linear'});b.remove();
+  smp('glass',.9);sfx.fire();const fb=fx('',{left:p.x-s*.55+'px',top:p.y-s*.55+'px',width:s*1.1+'px',height:s*1.1+'px',borderRadius:'50%',background:'radial-gradient(#fff6c0,#ffb02a 32%,#ff4a1a 58%,#0000 72%)',zIndex:6});
+  await A_(fb,[{transform:'scale(.2)',opacity:1},{transform:'scale(1.3)',opacity:.95,offset:.4},{transform:'scale(1.8)',opacity:0}],700);fb.remove()};
  c.lightning=async()=>{sfx.swell();await A_(A,[{transform:tr(c.cur),filter:'none'},{transform:tr(c.cur,`translateY(${-s*.2}px)`),filter:'drop-shadow(0 0 12px #fff6b0)'}],600);
   const W2=fxl.clientWidth,H2=fxl.clientHeight;
   for(let i=0;i<3;i++){sfx.zap();const a={x:c.cur.x+s/2,y:c.cur.y+s*.15-s*.2},b={x:cV().x+(Math.random()-.5)*s*.3,y:cV().y+(Math.random()-.5)*s*.3};let pts=`${a.x},${a.y} `;
@@ -878,8 +932,15 @@ const MOVES={
  glowFinisher:async c=>{await c.go(.7);c.arm('blade');const off=c.glow('#fff2b0');c.rays('#fff2b0');await c.W(360);await c.swing('over',{w:180,d:120,col:'#fff2b0'});c.after=off},
  /* Aztec */
  macuahuitl:async c=>{await c.go(.62);c.arm('club');await c.swing('side');c.hit();await c.swing('over',{w:320,d:170})},
+ fireBottle:async c=>{await c.bottle();c.hit(.4)},
+ atlatl:async c=>{for(let i=0;i<2;i++){await c.dart(i);c.hit(.3)}},
+ tusks:async c=>{sfx.trumpet();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'rotate(12deg) scale(1.06)')}],380);
+  await c.leap({x:c.PV.x-c.ux*c.s*.45,y:c.PV.y-c.uy*c.s*.45},.12,460);smp('thud',1,.6);c.hit(.35);
+  sfx.trumpet();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'rotate(12deg) scale(1.08)')}],220);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(12deg) scale(1.08)')},{transform:c.tr(c.cur,'rotate(-5deg)')}],150);smp('thud',1,.5);c.hit(.3);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(-5deg)')},{transform:c.tr(c.cur)}],220)},
  pounce:async c=>{sfx.growl();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'scaleY(.85)')}],260);await c.leap({x:c.PV.x-c.ux*c.s*.4,y:c.PV.y-c.uy*c.s*.4},.55,460);
-  for(let i=0;i<2;i++){c.claw();c.hit(.25);await c.lunge(.1,110)}sfx.growl();c.arm('club');await c.swing('over',{w:180,d:120})},
+  for(let i=0;i<2;i++){c.claw();c.hit(.25);await c.lunge(.1,110)}
+  /* the jaguar itself finishes the fight: it rears up and swats down with a roar */
+  sfx.growl();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'rotate(-16deg) scale(1.08)')}],300);sfx.roar();await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(-16deg) scale(1.08)')},{transform:c.tr(c.cur,'rotate(8deg)')}],150);c.claw();smp(rnd(['punch1','punch2']),.9);c.hit(.3);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(8deg)')},{transform:c.tr(c.cur)}],220)},
  swoop:async c=>{sfx.whoosh();const up={x:c.PV.x-c.ux*c.s*.9,y:c.PV.y-c.uy*c.s*.9-c.s*.9};await c.leap(up,.4,520);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(-6deg)')},{transform:c.tr(c.cur,'rotate(6deg)')},{transform:c.tr(c.cur,'rotate(-6deg)')}],320);
   c.arm('club');await c.dash({x:c.PV.x-c.ux*c.s*.35,y:c.PV.y-c.uy*c.s*.35},240,'rotate(12deg)');await c.swing('over',{w:100,d:110})},
  clubSlam:c=>c.tower('club'),
@@ -1087,6 +1148,12 @@ function choosePromo(c){return new Promise(done=>{
  const end=t=>{ov.remove();document.removeEventListener('keydown',key);done(t)},key=e=>{if(e.key=='Escape')end(null)};
  ov.querySelectorAll('.pg button').forEach(b=>b.onclick=()=>{AC();smp&&smp('cloth1',.4);end(b.dataset.t)});ov.querySelector('.back').onclick=()=>end(null);
  document.addEventListener('keydown',key);document.body.appendChild(ov);ov.querySelector('.pg button').focus()})}
+/* ---------- full screen: hide everything but the board ---------- */
+function setFull(on){document.body.classList.toggle('full',on);const d=document,el=d.documentElement;
+ if(on){const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq)try{const r=rq.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+ else if(d.fullscreenElement||d.webkitFullscreenElement){const ex=d.exitFullscreen||d.webkitExitFullscreen;try{const r=ex.call(d);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+$('#fullBtn').onclick=()=>setFull(true);$('#fullX').onclick=()=>setFull(false);
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&document.body.classList.contains('full'))setFull(false)}));
 
 /* ---------- two-phone play (direct phone-to-phone link, no accounts) ---------- */
 const CH='ABCDEFGHJKMNPQRSTUVWXYZ',PFX='maxbattlechess-';

@@ -1,4 +1,4 @@
-/* ---------- 2D piece art: bronze-statue figures in each army's colours, with the army's own headgear, weapon and tower ---------- */
+/* ---------- 2D piece art: bronze-statue figures in each army's colours, with the army's own headgear, weapon and chariot ---------- */
 const hx=h=>{h=h.replace('#','');if(h.length==3)h=h.split('').map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
 const mix=(a,b,t)=>{const x=hx(a),y=hx(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const lum=c=>{const[r,g,b]=hx(c);return(.299*r+.587*g+.114*b)/255};
@@ -20,6 +20,7 @@ const HAT={
  mongol:(T,Z,A)=>`<path d="M-7 0q0-11 7-12q7 1 7 12z" fill="${A.cloth}" stroke="${Z}" stroke-width="1.1"/><path d="M-10 1q10-5 20 0q0 4-20 0z" fill="#7a5a3a" stroke="${Z}" stroke-width="1.1"/><path d="M0-12v-3" stroke="${A.trim}" stroke-width="2"/>`,
  highland:(T,Z,A)=>`<path d="M-11-2q11-9 22 0q-11 4-22 0z" fill="${A.cloth2}" stroke="${Z}" stroke-width="1.1"/><path d="M-8-1h16v2.4h-16z" fill="#c8302a"/><circle cx="0" cy="-8.5" r="2.4" fill="#c8302a" stroke="${Z}" stroke-width=".8"/>`,
  persian:(T,Z,A)=>`<path d="M-7 1l1-14h12l1 14z" fill="${A.cloth}" stroke="${Z}" stroke-width="1.1"/><path d="M-7 -2h14" stroke="${A.trim}" stroke-width="2"/><circle cx="0" cy="-8" r="1.5" fill="${A.trim}"/>`,
+ india:(T,Z,A)=>`<path d="M-9.5 2q-3-14 9.5-15q12.5 1 9.5 15q-9.5-4-19 0z" fill="#e07a1f" stroke="${Z}" stroke-width="1.1"/><path d="M-8-3q8-6 16 2M-7-8q8-4 13 3" fill="none" stroke="${Z}" stroke-width=".8" opacity=".6"/><circle cx="0" cy="-6" r="1.7" fill="#ff3a4a" stroke="${Z}" stroke-width=".6"/>`,
  pirate:(T,Z,A)=>`<path d="M-8.2 0a8.2 8.2 0 0 1 16.4 0z" fill="${A.cloth2}" stroke="${Z}" stroke-width="1.1"/><path d="M7 -1l6 4-3 1zM7 0l5 7-3-1z" fill="${A.cloth2}" stroke="${Z}" stroke-width=".8"/><circle cx="-3" cy="-4" r="1" fill="#fff"/><circle cx="2" cy="-5" r="1" fill="#fff"/>`};
 const hat=(k,x,y,s,T,Z)=>`<g transform="translate(${x} ${y}) scale(${s})">${(HAT[k]||HAT.greek)(T,Z,ARMIES[k])}</g>`;
 /* what kind of weapon an army's piece holds, for the art and the battle props */
@@ -39,21 +40,31 @@ function wpnSvg(kind,A){const m=solid(A.metal),Z='#20140a',wd='#6b4422';
   case'bow':return`<path d="M-6-70Q30-30-6 10" fill="none" stroke="${wd}" stroke-width="5" stroke-linecap="round"/><path d="M-6-70V10" stroke="#eee" stroke-width="1.2"/>`;
   default:return`<rect x="-3" y="0" width="6" height="14" rx="2" fill="${wd}"/><path d="M-10-2h20v-5h-20z" fill="${A.trim}" stroke="${Z}" stroke-width="1"/><path d="M-4-7L-4-80L0-92L4-80L4-7z" fill="#e3e9f2" stroke="${Z}" stroke-width="1.4"/><path d="M0-10V-84" stroke="#fff" stroke-width="1" opacity=".6"/>`}}
 /* towers (rooks): one building per army, drawn on the 0..100 statue grid (ground at y=79) */
-function rookArt(k,b,t,l,ci,Z,A){const st=(d,f)=>`<path d="${d}" fill="${f}" stroke="${Z}" stroke-width="1.4" stroke-linejoin="round"/>`;
- switch(ARMIES[k].pc.R.rook){
-  case'temple':return t('M32 79h36v-4H32z')+['37','44.2','51.4','58.6'].map(x=>b(`M${x} 75V45h4.6v30z`)).join('')+t('M34 45h32v-5H34z')+b('M32 40L50 27L68 40z')+`<circle cx="50" cy="35" r="2.2" fill="${A.plume}"/>`;
-  case'pyramid':return b('M28 79L50 30L72 79z')+l('M39 55h22M34 67h32M44 44h12')+t('M45.5 40L50 30l4.5 10z');
-  case'longhouse':return b('M34 79V54h32v25z')+l('M34 62h32M34 70h32')+`<path d="M46 79v-10h8v10z" fill="${Z}"/>`+t('M29 56L50 36L71 56z')+st('M45 33L50 38L55 33l-2-4-3 3-3-3z',A.plume);
-  case'pagoda':return b('M38 79V65h24v14z')+`<path d="M46 79v-8h8v8z" fill="${Z}"/>`+t('M30 66q20-7 40 0l-5-4H35z')+b('M41 62V53h18v9z')+t('M33 54q17-6 34 0l-5-4H38z')+b('M44 50V43h12v7z')+t('M36 44q14-5 28 0l-5-4H41z')+b('M49 40V28h2v12z')+`<circle cx="50" cy="27" r="2" fill="${A.plume}"/>`;
-  case'steppyramid':return b('M31 79V71h38v8z')+b('M35 71V63h30v8z')+b('M39 63V55h22v8z')+b('M43 55V47h14v8z')+t('M47 79V47h6v32z')+b('M44 47V39h12v8z')+st('M42 39L50 32L58 39z',A.cloth2);
-  case'ger':return b('M33 79V61h34v18z')+l('M33 67h34')+`<path d="M46 79v-10a4 4 0 0 1 8 0v10z" fill="${Z}"/>`+t('M31 62Q50 36 69 62z')+st('M47 43h6v-4h-6z',A.trim)+l('M38 56q12-10 24 0');
-  case'broch':return b('M36 79L39 34h22l3 45z')+l('M37.6 42h24.8M37.3 50h25.4M37 58h26M36.6 66h26.8M36.3 74h27.4M45 34v8M55 42v8M47 50v8M53 58v8M44 66v8')+`<path d="M46 79v-8a4 4 0 0 1 8 0v8z" fill="${Z}"/>`+`<path d="M50 34V18" stroke="${Z}" stroke-width="1.4"/>`+st('M50 18h12l-3 4 3 4H50z',A.cloth2);
-  case'palace':return b('M33 79V52h34v27z')+t('M33 52h34v-4H33z')+[37,45,53,61].map(x=>t(`M${x} 79V56h2.5v23z`)).join('')+b('M38 48Q38 33 50 27Q62 33 62 48z')+st('M49 27V20h2v7z',A.trim)+`<circle cx="50" cy="19" r="2" fill="${A.trim}"/>`;
-  case'ship':return b('M26 63h48l-7 16H33z')+l('M29 69h42')+t('M24 63h52v-3H24z')+`<path d="M49.5 60V16" stroke="${Z}" stroke-width="2.6"/>`+st('M51 20h17l-3 32H51z','#efe8d8')+st('M48 22h-14l3 24h11z','#efe8d8')+st('M50 16h9l-2 3 2 3h-9z','#2a2a2e')+`<circle cx="54" cy="19" r="1.1" fill="#fff"/>`;
-  default:return b('M35 79L37 34h26l2 45z')+l('M36.6 42h26.9M36.3 50h27.5M36 58h28M35.6 66h28.8M35.3 74h29.4M44 34v8M56 34v8M50 42v8M42 50v8M58 50v8M50 58v8M44 66v8M56 66v8')
-   +`<path d="M45 79v-9a5 5 0 0 1 10 0v9z" fill="${Z}"/>`+t('M33 36h34v-4H33z')+b('M33 32V21h7v5h6v-5h8v5h6v-5h7v11z')+b('M43 21v-8h14v8z')+st('M50 13V5h9l-2 3 2 3h-9',A.cloth2)}}
+/* the Rook is a chariot (the old "rukh"): a small team animal pulls a wheeled car with a driver from the army */
+/* the Pirates' Rook is a rowboat with a pirate pulling the oars */
+function boatArt(k,b,t,l,st,ci,Z,A,G,T){return `<path d="M50 70V30" stroke="${Z}" stroke-width="0"/>`
+  +st('M44 54L20 76',2.6,'#6b4422')+st('M56 54L80 76',2.6,'#6b4422')
+  +b('M45 58L46 46h8l1 12z')+t('M45 52h10v2.6H45z')+ci(50,40,5.2)+hat(k,50,40,.72,T,Z)+ci(44,54,2.4,T)+ci(56,54,2.4,T)
+  +`<path d="M74 66V36" stroke="${Z}" stroke-width="1.6"/><path d="M74 36h12v8H74z" fill="#1a1a1e" stroke="${Z}" stroke-width="1"/><circle cx="80" cy="40" r="1.6" fill="#f2efe6"/>`
+  +b('M22 62h56q-3 17-20 17H42q-17 0-20-17z')+t('M20 62h60v-3.4H20z')+l('M25 69h50')
+  +`<path d="M18 79l5-5M82 79l-5-5" stroke="#6b4422" stroke-width="3" stroke-linecap="round"/>`}
+function chariotArt(k,b,t,l,st,ci,Z,A,G,T){if(A.pc.R.boat)return boatArt(k,b,t,l,st,ci,Z,A,G,T);const jag=A.pc.N.mount=='jaguar';
+ const horse=st('M67 52q10 2 10 14q0 6-4 10',3.5,T)+st('M60 60L58 70L57 79',5)+st('M66 58L68 68L66 79',5)
+  +`<ellipse cx="55" cy="53" rx="15" ry="9.5" transform="rotate(-20 55 53)" fill="${G}" stroke="${Z}" stroke-width="1.4"/>`
+  +st('M45 52L40 64L41 79',4.5)+st('M49 55L46 67L48 79',4.5)+t('M54 79h6v-3h-6zM63 79h6v-3h-6zM38 79h6v-3h-6zM45 79h6v-3h-6z')
+  +b('M49 47C46 39 44 32 42 24L40 15L36 20C31 20 26 23 24 27L26 31C29 30 32 31 34 32L38 40C38 44 40 48 43 50Z')
+  +(jag?[[52,50],[58,56],[47,40],[60,47],[43,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="none" stroke="${Z}" stroke-width="1.3"/>`).join(''):st('M42 22c3 6 5 13 7 21M45 20c2 4 4 8 5 13',3,T))
+  +`<circle cx="35" cy="24" r="1.6" fill="${Z}"/>`+l('M27 30q4-1 8 2');
+ const sp=[0,30,60,90,120,150].map(a=>{const r=a*Math.PI/180,x=Math.cos(r)*9.5,y=Math.sin(r)*9.5;return `M${(66-x).toFixed(1)} ${(69-y).toFixed(1)}L${(66+x).toFixed(1)} ${(69+y).toFixed(1)}`}).join('');
+ return `<g transform="translate(27 79) scale(.6) translate(-52 -79)">${horse}</g>`
+  +st('M40 61L54 63',2.6,T)
+  +b('M53 69V55q0-5 5-5h17v19z')+t('M53 55h22v-3H58q-5 0-5 3z')+l('M56 62h17')
+  +st('M63 40L67 50',4.5)+b('M60 51L62 38h9l1 13z')+t('M61 45h11v2.6H61z')+st('M62 41q-9 3-22 13',1.4,Z)+st('M62 42L52 47',3.6)+ci(51,47,2.4,T)
+  +ci(66,32,5.2)+hat(k,66,32,.7,T,Z)
+  +`<circle cx="66" cy="69" r="10" fill="none" stroke="${Z}" stroke-width="4.4"/><circle cx="66" cy="69" r="10" fill="none" stroke="${T}" stroke-width="2.4"/>`
+  +`<path d="${sp}" stroke="${Z}" stroke-width="1.4"/>`+ci(66,69,2.6,T)}
 const shieldArt=(k,x,y,s)=>{const A=ARMIES[k];return `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="12" cy="12" r="11.2" fill="${A.z}" stroke="${solid(A.trim)}" stroke-width="1.6"/>${A.emb}</g>`};
-const EMB={P:[44.6,51.5],N:[49,44],B:[44.6,57],R:[44.6,48],Q:[44.6,58],K:[44.6,40.5]};
+const EMB={P:[44.6,51.5],N:[49,44],B:[44.6,57],R:[54,52],Q:[44.6,58],K:[44.6,40.5]};
 function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url(#t_${k})`,Z=h.z;
  const b=(d,f)=>`<path d="${d}" fill="${f||G}" stroke="${Z}" stroke-width="1.4" stroke-linejoin="round"/>`;
  const t=d=>b(d,T);
@@ -66,6 +77,15 @@ function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url
   +st('M39 50q-6 8-3 17',5.5)+st('M61 50q2-8-4-13',5.5)+ci(39,50,4.5,T)+ci(61,50,4.5,T)
   +ci(50,37,7.5)+hat(k,50,37,1,T,Z)
   +`<g class="wpn" transform="translate(61 53) rotate(22) scale(.36)">${wpnSvg(wKind(k,'P'),A)}</g>`;
+ else if(p[1]=='N'&&A.pc.N.mount=='elephant'){
+  f=b('M36 79V60h7v19zM47 79V62h7v19zM59 79V62h7v19zM68 79V60h7v19z')+t('M35.5 79h8v-2.6h-8zM46.5 79h8v-2.6h-8zM58.5 79h8v-2.6h-8zM67.5 79h8v-2.6h-8z')
+  +`<ellipse cx="57" cy="54" rx="21" ry="13.5" fill="${G}" stroke="${Z}" stroke-width="1.4"/>`+st('M77 52q5 4 3 12',2.6,G)
+  +st('M27 50q-6 8-4 18q1 6 5 4',6.5,Z)+st('M27 50q-6 8-4 18q1 6 5 4',4.2,G)+ci(33,45,11)
+  +`<ellipse cx="40" cy="46" rx="6.5" ry="10" fill="${G}" stroke="${Z}" stroke-width="1.2"/>`+`<path d="M28 53q-7 4-11 0q5-1 9-4z" fill="#f4efe2" stroke="${Z}" stroke-width="1"/>`
+  +`<circle cx="30" cy="42" r="1.5" fill="${Z}"/>`+l('M40 40q3 6 0 12')
+  +b('M43 43h29v11H43z',A.cloth2)+t('M43 43h29v-2.6H43zM43 54h29v-2.4H43z')
+  +b('M53 41L55 29h8l1 12z')+t('M54 36h10v2.6H54z')+ci(59,24,4.6)+hat(k,59,24,.62,T,Z)
+  +st('M62 31L69 23',3.6)+`<g transform="translate(69 24) rotate(20) scale(.3)">${wpnSvg(wKind(k,'N'),A)}</g>`;em=false}
  else if(p[1]=='N'){const jag=ARMIES[k].pc.N.mount=='jaguar';
   f=st('M67 52q10 2 10 14q0 6-4 10',3.5,T)+st('M60 60L58 70L57 79',5)+st('M66 58L68 68L66 79',5)
   +`<ellipse cx="55" cy="53" rx="15" ry="9.5" transform="rotate(-35 55 53)" fill="${G}" stroke="${Z}" stroke-width="1.4"/>`
@@ -80,7 +100,7 @@ function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url
   +`<g transform="translate(31 56) rotate(-4) scale(.5)">${wpnSvg(wKind(k,'B')=='bow'?'bow':wKind(k,'B')=='gun'?'gun':'staff',A)}</g>`
   +ci(50,36,6)+b('M44 37q6 22 12 0q-6 5-12 0z',T)+l('M48 43v6M52 43v6')
   +b('M42 31C44 22 50 14 62 6C56 14 57 22 58 31z',A.plume)+`<ellipse cx="50" cy="31" rx="14" ry="3.2" fill="${G}" stroke="${Z}" stroke-width="1.3"/>`+t('M43 28.5h14v2.4H43z');
- else if(p[1]=='R')f=rookArt(k,b,t,l,ci,Z,A);
+ else if(p[1]=='R')f=chariotArt(k,b,t,l,st,ci,Z,A,G,T);
  else if(p[1]=='Q')f=b('M42 26c-3 10-2 20 1 26h14c3-6 4-16 1-26z',A.hair)
   +b('M32 79C34 64 39 52 43 45h14C61 52 66 64 68 79z')+l('M38 78c2-10 4-18 7-26M62 78c-2-10-4-18-7-26')+t('M44 79L50 54l6 25z')+t('M32 79q18 4 36 0v-2.4q-18 4-36 0z')
   +b('M44 45L45 33h10l1 12z')+st('M45 34q5 5 10 0',1.6,T)+st('M45.5 36q-4 6 2.5 10',4)+st('M54.5 36q4 6-2.5 10',4)+st('M43 49q7 4 14 0',2,T)+ci(50,45.5,3.2,T)
@@ -91,5 +111,5 @@ function pc(p,face){const k=H[p[0]],h=PAL[k],A=ARMIES[k],G=`url(#g_${k})`,T=`url
   +st('M41.5 42q-2 8 6.5 11.5',5)+st('M58.5 42q2 8-6.5 11.5',5)+`<ellipse cx="41.5" cy="40" rx="5.5" ry="3.8" fill="${T}" stroke="${Z}" stroke-width="1.2"/><ellipse cx="58.5" cy="40" rx="5.5" ry="3.8" fill="${T}" stroke="${Z}" stroke-width="1.2"/>`
   +`<path d="M48.8 56h2.4v19l-1.2 3-1.2-3z" fill="${h.tl}" stroke="${Z}" stroke-width=".9"/>`+t('M44 53.6h12v2.6H44z')+ci(50,51.5,3)+ci(50,47.6,1.6,T)
   +ci(50,30,6)+b('M45 32q5 11 10 0q-5 3-10 0z',A.hair)+t('M43 26l.5-9 3 4.5 3.5-7 3.5 7 3-4.5.5 9z')+t('M43 24h14v3H43z')+`<circle cx="50" cy="25.5" r="1.2" fill="${A.plume}"/><circle cx="46" cy="25.5" r=".8" fill="#fff"/><circle cx="54" cy="25.5" r=".8" fill="#fff"/>`;
- const e=EMB[p[1]],emb=em&&p[1]!='R'?shieldArt(k,e[0],e[1],.45):p[1]=='R'?shieldArt(k,e[0],e[1],.45):'';
+ const e=p[1]=='R'&&A.pc.R.boat?[44.6,64]:EMB[p[1]],emb=em&&p[1]!='R'?shieldArt(k,e[0],e[1],.45):p[1]=='R'?shieldArt(k,e[0],e[1],.45):'';
  return `<svg viewBox="0 0 100 100"${face?' style="transform:scaleX(-1)"':''}>${base}<g transform="translate(50 95) scale(1.17) translate(-50 -79)">${f}${emb}</g></svg>`}

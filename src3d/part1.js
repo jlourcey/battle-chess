@@ -63,12 +63,13 @@ TEXF.jaguar=onceTex(()=>{const t=canvasTex(128,128,g=>{g.fillStyle='#e0a43a';g.f
 function human(par,A,o={}){const R={rest:{}},body=Gp(par),skin=mat(A.skin,'skin'),cl=mat(o.cloth||A.cloth),arm=o.armor?mat(A.metal,'metal'):null;R.body=body;
  if(o.seated){for(const s of[1,-1]){const th=M(cap(.04,.1),mat(o.legs||A.cloth),s*.085,.27,.06,body);th.rotation.set(1.25,0,s*.25);const sh=M(cap(.035,.1),o.greaves?mat(A.metal,'metal'):skin,s*.11,.17,.13,body);sh.rotation.x=.15}
   M(cyl(.095,.12,.1),mat(o.kilt||A.cloth),0,.29,0,body)}
- else if(!o.robe){for(const s of[1,-1]){const hip=Gp(body,s*.055,.3,0);M(cap(.04,.1),o.legs?mat(o.legs):skin,0,-.075,0,hip);const kn=Gp(hip,0,-.15,0);
+ else{for(const s of[1,-1]){const hip=Gp(body,s*.055,.3,0);M(cap(.04,.1),o.legs?mat(o.legs):skin,0,-.075,0,hip);const kn=Gp(hip,0,-.15,0);
    M(cap(.036,.09),o.greaves?mat(A.metal,'metal'):(o.legs?mat(o.legs):skin),0,-.06,0,kn);M(box(.07,.045,.12),mat(o.boot||'#4a3220','wood'),0,-.125,.025,kn);
    R[s>0?'hipL':'hipR']=hip;R[s>0?'knL':'knR']=kn}
-  M(cyl(.095,.13,.14),mat(o.kilt||A.cloth),0,.275,0,body)}
- else{const sk=Gp(body,0,.34,0);R.skirt=sk;const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new THREE.Vector2(.092+t*t*.09+t*.02,-t*.34))}
-  M(G('robe',()=>new THREE.LatheGeometry(pts,22)),mat(o.robeC||A.cloth),0,0,0,sk);M(cyl(.205,.205,.014,22),mat(o.hem||A.trim,'gold'),0,-.333,0,sk)}
+  if(!o.robe)M(cyl(.095,.13,.14),mat(o.kilt||A.cloth),0,.275,0,body);
+  /* robed warriors wear a knee-length robe over their legs, so they walk like everyone else */
+  else{const sk=Gp(body,0,.34,0);R.skirt=sk;const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new THREE.Vector2(.092+t*t*.06+t*.02,-t*.2))}
+   M(G('robe2',()=>new THREE.LatheGeometry(pts.reverse(),22)),mat(o.robeC||A.cloth),0,0,0,sk);M(tor(.172,.01,Math.PI*2,24),mat(o.hem||A.trim,'gold'),0,-.196,0,sk).rotation.x=Math.PI/2}}
  const to=Gp(body,0,.33,0);R.torso=to;
  const ch=M(cyl(.1,.085,.2),o.bare?skin:(arm||cl),0,.1,0,to);ch.scale.z=.8;
  if(o.bands)for(let i=0;i<3;i++){const b=M(tor(.094,.008,Math.PI*2,20),mat(A.metal,'metal'),0,.05+i*.05,0,to);b.rotation.x=Math.PI/2;b.scale.y=.8}
@@ -86,7 +87,7 @@ function human(par,A,o={}){const R={rest:{}},body=Gp(par),skin=mat(A.skin,'skin'
   if(o.pauldron)M(sph(.046,12,8),mat(A.metal,'metal'),0,0,0,sh).scale.set(1,.7,1);
   const el=Gp(sh,0,-.12,0);M(cap(.029,.07),skin,0,-.05,0,el);const hn=Gp(el,0,-.11,0);M(sph(.033,10,8),skin,0,0,0,hn);
   R[s>0?'shL':'shR']=sh;R.rest[s>0?'zL':'zR']=s*.1;R[s>0?'elL':'elR']=el;R[s>0?'hnL':'hnR']=hn}
- if(o.cape){const cp=Gp(to,0,.2,-.078);R.cape=cp;const L=o.capeLen||(o.robe?.5:.36);M(box(.23,L,.012),mat(o.cape),0,-L/2,0,cp);M(box(.25,.025,.03),mat(A.trim,'gold'),0,0,.01,cp)}
+ if(o.cape){const cp=Gp(to,0,.2,-.078);R.cape=cp;const L=o.capeLen||(o.robe?.42:.36);M(box(.23,L,.012),mat(o.cape),0,-L/2,0,cp);M(box(.25,.025,.03),mat(A.trim,'gold'),0,0,.01,cp)}
  return R}
 /* held props: the hand's +y points back up the arm, so props are tilted to stand upright or point forward */
 function hold(R,side,prop,style){const h=R['hn'+side],el='el'+side;h.add(prop);

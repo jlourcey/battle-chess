@@ -28,5 +28,9 @@ Object.assign(sfx,{
  gun:()=>{noise(0,.28,.9,3200,260,'lowpass');noise(0,.05,.5,6000);tone(150,0,.14,'square',.1,55)},
  blast:()=>{noise(0,.7,1,2600,110,'lowpass');noise(0,.07,.7,6500);tone(90,0,.55,'sine',.6,28)},
  warcry:()=>{tone(240,0,.7,'sawtooth',.06,420);tone(360,0,.7,'sawtooth',.035,560);noise(0,.65,.14,1100,2600)},
- growl:()=>{tone(85,0,.6,'sawtooth',.09,62);noise(0,.55,.22,520,240)}
+ /* a jaguar: a low, rasping, pulsing growl, and a short raspy roar when it strikes */
+ growl:()=>{for(let i=0;i<7;i++){const t=i*.1;tone(78+(i%2)*9,t,.13,'sawtooth',.085,64);noise(t,.11,.16,420,180)}tone(150,0,.75,'square',.025,95)},
+ trumpet:()=>{tone(380,0,.28,'sawtooth',.07,760);tone(760,.22,.6,'sawtooth',.075,520);tone(190,0,.8,'square',.03,250);noise(0,.7,.07,1600,900)},
+ fire:()=>{noise(0,.7,.28,900,260);noise(.08,.5,.12,2400,1200);tone(90,0,.5,'sawtooth',.05,55)},
+ roar:()=>{tone(230,0,.75,'sawtooth',.1,95);tone(118,0,.85,'sawtooth',.1,70);tone(345,.02,.45,'square',.035,150);noise(0,.8,.32,1300,300);noise(.05,.5,.18,2600,700)}
 });

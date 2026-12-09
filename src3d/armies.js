@@ -82,7 +82,7 @@ const ARMIES={
    R:{rook:'steppyramid'},
    Q:{o:{robe:1,robeC:'#f2ead8',hem:'@plume',collar:'@trim',longHair:1},hd:[['featherBand',['#1fb59a','#e8b23a','#c8302a']]],r:['macuahuitl'],l:['macuahuitl']},
    K:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',cape:'@plume'},hd:[['penacho',['#1fb59a','#2fd0b0','#e8b23a']]],r:['macuahuitl']}},
-  cap:{P:'macuahuitl',N:'pounce',B:'swoop',R:'clubSlam',Q:'doubleSpin',K:'ritual'},
+  cap:{P:'macuahuitl',N:'pounce',B:'swoop',R:'atlatl',Q:'doubleSpin',K:'ritual'},
   say:{atk:['For the Sun!','Jaguar POWER!','Feathers and fury!','Here comes the obsidian!'],def:['My feathers are ruined!','Too much hot chocolate…','The sun set early today.','Ouch, that was pointy!']}},
  mongol:{name:'Mongols',adj:'Mongol',m:'#3d6fb8',z:'#101e38',cloth:'#3d6fb8',cloth2:'#8a5a2a',metal:'#a8a090',trim:'#d8a840',skin:'#d9a874',hair:'#1a1410',plume:'#7a3a2a',horse:'#8a6040',stone:'#efe6d2',roof:'#c8302a',glow:'#aee0ff',
   emb:'<path d="M8 4.5q9 7.5 0 15" fill="none" stroke="#e8c87a" stroke-width="2"/><path d="M8 4.5v15" stroke="#f2ead8" stroke-width=".8"/><path d="M6.5 12h11.5M18 12l-2.4-1.8M18 12l-2.4 1.8" stroke="#f2ead8" stroke-width="1.4" fill="none"/>',
@@ -123,11 +123,23 @@ const ARMIES={
   pc:{P:{o:{kilt:'#3a3a48',legs:'#3a3a48',sash:'@cloth2',boot:'#1a1410'},hd:[['bandana','@cloth2']],r:['cutlass']},
    N:{o:{cloth:'@cloth2',kilt:'#2a2a30',legs:'#2a2a30',sash:'@trim',boot:'#1a1410',cape:'#2a2a30'},hd:[['tricorn','#2a2a30']],r:['cutlass']},
    B:{o:{cloth:'#3a3a48',kilt:'#3a3a48',legs:'#3a3a48',sash:'@cloth2',beard:'#8a8a8a',boot:'#1a1410'},hd:[['bandana','#2a2a30'],['eyepatch'],['parrot']],r:['pistol']},
-   R:{rook:'ship'},
+   R:{boat:1},
    Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',longHair:1,sash:'#2a2a30'},hd:[['tricorn','@cloth2']],r:['cutlass'],l:['cutlass']},
    K:{o:{robe:1,robeC:'#7a1a1c',hem:'@trim',cape:'#2a2a30',beard:'#2a1a10'},hd:[['captainHat'],['eyepatch']],r:['blunderbuss']}},
-  cap:{P:'quickSlash',N:'ropeSwing',B:'pistol',R:'shipCannon',Q:'flurryPistol',K:'blunderbuss'},
-  say:{atk:['Yo-ho, CHARGE!','Walk the plank!','Shiver me timbers!','Hand over the treasure!'],def:['Argh… me hat.','Davy Jones, here I come…','Me parrot will avenge me!','Who put sand in me boots?']}}
+  cap:{P:'quickSlash',N:'ropeSwing',B:'pistol',R:'fireBottle',Q:'flurryPistol',K:'blunderbuss'},
+  say:{atk:['Yo-ho, CHARGE!','Walk the plank!','Shiver me timbers!','Hand over the treasure!'],def:['Argh… me hat.','Davy Jones, here I come…','Me parrot will avenge me!','Who put sand in me boots?']}},
+ india:{name:'India',adj:'Indian',m:'#e07a1f',z:'#4a1f06',cloth:'#f4ecd8',cloth2:'#1f7a4a',metal:'#c9cdd2',trim:'#e8b83a',skin:'#b5784a',hair:'#141010',plume:'#d0302a',horse:'#8a8f96',stone:'#e8d8b8',roof:'#1f7a4a',glow:'#ffcf5a',
+  emb:'<circle cx="12" cy="12" r="8.4" fill="none" stroke="#e8b83a" stroke-width="1.8"/><path d="M12 12L19.6 12.0M12 12L17.4 17.4M12 12L12.0 19.6M12 12L6.6 17.4M12 12L4.4 12.0M12 12L6.6 6.6M12 12L12.0 4.4M12 12L17.4 6.6" stroke="#e8b83a" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="#e8b83a"/>',
+  face:{pat:'sun',bg:'#1f7a4a',fg:'#e8b83a'},
+  chariot:{mount:'horse',coat:'#ece6da',mane:'#3a2a1c'},
+  pc:{P:{o:{kilt:'@cloth',belt:'@trim',sash:'@cloth2'},hd:[['turban','#e07a1f']],r:['saber'],sh:['round',.13]},
+   N:{mount:'elephant',coat:'#8a8f96',rider:{o:{seated:1,cloth:'@cloth2',kilt:'@cloth'},hd:[['turban','#f4ecd8',1]],r:['spear',1]}},
+   B:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',beard:'#ece8e0',hairC:'#ddd8cf',sash:'@cloth'},hd:[['turban','#f4ecd8']],r:['lotus']},
+   R:{chariot:1},
+   Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',longHair:1,sash:'#e07a1f'},hd:[['diadem']],l:['bow']},
+   K:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',collar:'@trim',cape:'@cloth2',beard:'#141010'},hd:[['turban','@trim',1]],r:['saber',1]}},
+  cap:{P:'quickSlash',N:'tusks',B:'orb',R:'shoulderCharge',Q:'tripleArrow',K:'slam'},
+  say:{atk:['Jai ho!','Make way for the elephants!','Swift as the monsoon!','Feel the mighty tusks!'],def:['My turban came undone…','Too much spicy curry…','The elephant forgot me!','I need a cup of chai…']}}
 };
 const HOUSES=ARMIES,HK=Object.keys(ARMIES);
 let H={w:'greek',b:'norse'};

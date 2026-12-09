@@ -30,7 +30,7 @@ function walk(m){let D=0;const go=(a,b,t)=>{const to=sqEl(b),fr=sqEl(a),pe=piece
 const RV={hoplite:'skewers',bashStab:'stabs',khopesh:'slashes',berserk:'chops down',arrowMount:'shoots down',orb:'blasts',cannon:'blasts',lightning:'zaps',slam:'crushes',
  quickSlash:'slices down',leapCut:'cuts down',naginataSpin:'sweeps away',shoulderCharge:'barges over',flurry:'out-slashes',ceremonial:'honorably defeats',
  shieldBash:'bashes down',cleave:'cleaves',maceFlash:'bonks',shieldWall:'flattens',lanceCharge:'lances',glowFinisher:'strikes down',
- macuahuitl:'whacks',pounce:'pounces on',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
+ macuahuitl:'whacks',pounce:'pounces on',tusks:'tramples',fireBottle:'firebombs',atlatl:'spears',swoop:'swoops down on',clubSlam:'clobbers',doubleSpin:'spins past',ritual:'strikes down',
  passBy:'rides down',bowShot:'shoots down',trample:'tramples',whirlwind:'whirls through',tripleArrow:'pins down',
  dirkJab:'jabs down',targeCombo:'outfights',logSlam:'flattens',spinSweep:'sweeps away',warcryCleave:'cleaves',
  spearThrust:'skewers',scimitar:'slashes',doubleSpear:'spins past',wickerSpear:'pokes down',twinDance:'dances past',goldenSpear:'strikes down',
@@ -140,6 +140,14 @@ function fight(m){return new Promise(async res=>{const anims=[],waits=[];SKIP=fa
   await A_(glow,[{transform:'scale(0)'},{transform:'scale(1.6)'},{transform:'scale(1.1)'}],450);sfx.zap();
   const p=cV();await A_(glow,[{transform:`translate(0,${-s*.12}px) scale(1.1)`},{transform:`translate(${p.x-o0.x}px,${p.y-o0.y-s*.12}px) scale(1.7)`}],{duration:Math.min(700,200+dist*.9),easing:'ease-in'});glow.remove();
   A_(A,[{transform:tr(c.cur,`translateY(${-s*.12}px)`)},{transform:tr(c.cur)}],300)};
+ c.dart=async(k)=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.3},w=s*.6,b=fx('',{left:o0.x-w/2+'px',top:o0.y-4+'px',width:w+'px',height:'8px',zIndex:6},`<svg viewBox="0 0 60 8" width="100%" height="100%"><path d="M4 4h48" stroke="#7a5230" stroke-width="2"/><path d="M50 1l9 3-9 3z" fill="#16161c"/><path d="M2 1l7 3-7 3z" fill="${AR.plume}"/></svg>`);
+  sfx.whoosh();const p=cV(),dx=p.x-o0.x+(k-.5)*s*.15,dy=p.y-o0.y,h=s*.4,kf=[];for(let i=0;i<=10;i++){const t=i/10,ang=Math.atan2(dy-h*4*(1-2*t),dx)*180/Math.PI;kf.push({transform:`translate(${dx*t}px,${dy*t-h*4*t*(1-t)}px) rotate(${ang}deg)`})}
+  await A_(b,kf,{duration:Math.min(560,240+dist*.6),easing:'linear'});smp(rnd(['wood1','wood2']),.8);setTimeout(()=>b.remove(),250)};
+ c.bottle=async()=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.32},w=s*.2,b=fx('',{left:o0.x-w/2+'px',top:o0.y-w*.8+'px',width:w+'px',height:w*1.6+'px',zIndex:6},`<svg viewBox="0 0 20 32" width="100%" height="100%"><circle cx="10" cy="4" r="4.5" fill="#ffb02a" style="filter:drop-shadow(0 0 4px #ff6a1a)"/><path d="M8 7h4v6l3 3v13q0 2-2 2H7q-2 0-2-2V16l3-3z" fill="#2f8a4a" stroke="#123" stroke-width="1"/></svg>`);
+  sfx.whoosh();const p=cV(),dx=p.x-o0.x,dy=p.y-o0.y,h=s*.8,kf=[];for(let i=0;i<=10;i++){const k=i/10;kf.push({transform:`translate(${dx*k}px,${dy*k-h*4*k*(1-k)}px) rotate(${k*720}deg)`})}
+  await A_(b,kf,{duration:Math.min(720,320+dist*.8),easing:'linear'});b.remove();
+  smp('glass',.9);sfx.fire();const fb=fx('',{left:p.x-s*.55+'px',top:p.y-s*.55+'px',width:s*1.1+'px',height:s*1.1+'px',borderRadius:'50%',background:'radial-gradient(#fff6c0,#ffb02a 32%,#ff4a1a 58%,#0000 72%)',zIndex:6});
+  await A_(fb,[{transform:'scale(.2)',opacity:1},{transform:'scale(1.3)',opacity:.95,offset:.4},{transform:'scale(1.8)',opacity:0}],700);fb.remove()};
  c.lightning=async()=>{sfx.swell();await A_(A,[{transform:tr(c.cur),filter:'none'},{transform:tr(c.cur,`translateY(${-s*.2}px)`),filter:'drop-shadow(0 0 12px #fff6b0)'}],600);
   const W2=fxl.clientWidth,H2=fxl.clientHeight;
   for(let i=0;i<3;i++){sfx.zap();const a={x:c.cur.x+s/2,y:c.cur.y+s*.15-s*.2},b={x:cV().x+(Math.random()-.5)*s*.3,y:cV().y+(Math.random()-.5)*s*.3};let pts=`${a.x},${a.y} `;
@@ -244,8 +252,15 @@ const MOVES={
  glowFinisher:async c=>{await c.go(.7);c.arm('blade');const off=c.glow('#fff2b0');c.rays('#fff2b0');await c.W(360);await c.swing('over',{w:180,d:120,col:'#fff2b0'});c.after=off},
  /* Aztec */
  macuahuitl:async c=>{await c.go(.62);c.arm('club');await c.swing('side');c.hit();await c.swing('over',{w:320,d:170})},
+ fireBottle:async c=>{await c.bottle();c.hit(.4)},
+ atlatl:async c=>{for(let i=0;i<2;i++){await c.dart(i);c.hit(.3)}},
+ tusks:async c=>{sfx.trumpet();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'rotate(12deg) scale(1.06)')}],380);
+  await c.leap({x:c.PV.x-c.ux*c.s*.45,y:c.PV.y-c.uy*c.s*.45},.12,460);smp('thud',1,.6);c.hit(.35);
+  sfx.trumpet();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'rotate(12deg) scale(1.08)')}],220);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(12deg) scale(1.08)')},{transform:c.tr(c.cur,'rotate(-5deg)')}],150);smp('thud',1,.5);c.hit(.3);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(-5deg)')},{transform:c.tr(c.cur)}],220)},
  pounce:async c=>{sfx.growl();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'scaleY(.85)')}],260);await c.leap({x:c.PV.x-c.ux*c.s*.4,y:c.PV.y-c.uy*c.s*.4},.55,460);
-  for(let i=0;i<2;i++){c.claw();c.hit(.25);await c.lunge(.1,110)}sfx.growl();c.arm('club');await c.swing('over',{w:180,d:120})},
+  for(let i=0;i<2;i++){c.claw();c.hit(.25);await c.lunge(.1,110)}
+  /* the jaguar itself finishes the fight: it rears up and swats down with a roar */
+  sfx.growl();await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,'rotate(-16deg) scale(1.08)')}],300);sfx.roar();await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(-16deg) scale(1.08)')},{transform:c.tr(c.cur,'rotate(8deg)')}],150);c.claw();smp(rnd(['punch1','punch2']),.9);c.hit(.3);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(8deg)')},{transform:c.tr(c.cur)}],220)},
  swoop:async c=>{sfx.whoosh();const up={x:c.PV.x-c.ux*c.s*.9,y:c.PV.y-c.uy*c.s*.9-c.s*.9};await c.leap(up,.4,520);await c.A_(c.A,[{transform:c.tr(c.cur,'rotate(-6deg)')},{transform:c.tr(c.cur,'rotate(6deg)')},{transform:c.tr(c.cur,'rotate(-6deg)')}],320);
   c.arm('club');await c.dash({x:c.PV.x-c.ux*c.s*.35,y:c.PV.y-c.uy*c.s*.35},240,'rotate(12deg)');await c.swing('over',{w:100,d:110})},
  clubSlam:c=>c.tower('club'),
