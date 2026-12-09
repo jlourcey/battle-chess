@@ -10,6 +10,7 @@ const net={peer:null,conn:null,host:false,live:false,code:null,side:null,data:nu
 const statusEl=$('#status');
 const flip=()=>mode=='online'&&net.side=='b';
 const hn=c=>ARMIES[H[c]].name;
+const promoArt=p=>`<span style="color:${ARMIES[H[p[0]]].m};text-shadow:0 0 2px #fff,0 0 6px #fff8">${GLYPH[p[1]]}︎</span>`;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
 /* ---------- warrior names: a King and one Champion per side ---------- */
@@ -29,7 +30,7 @@ function moveIds(p0,m,vi){const p=p0.slice();if(vi!=m.to)p[vi]=null;p[m.to]=p[m.
 function commit(m){const vi=m.ep?((m.from&~7)|(m.to&7)):m.to;
  hist.push({S,caps:{w:caps.w.slice(),b:caps.b.slice()},last,moves:moves.slice(),pid:pid.slice(),log:log.slice(),danger:Object.assign({},danger)});
  if(m.cap){caps[m.piece[0]].push(m.cap);log.push({n:moves.length,a:pid[m.from],ap:m.piece,v:pid[vi],vp:m.cap})}
- pid=moveIds(pid,m,vi);S=make(S,m);last=m;moves.push([m.from,m.to]);
+ pid=moveIds(pid,m,vi);S=make(S,m);last=m;moves.push(m.promo?[m.from,m.to,promoT(m)]:[m.from,m.to]);
  for(let s=0;s<64;s++){const p=S.b[s];if(p&&p[1]!='K'&&attacked(S.b,s,opp(p[0])))danger[pid[s]]=(danger[pid[s]]||0)+1}}
 /* ---------- drawing the page around the board ---------- */
 const PTS={P:1,N:3,B:3,R:5,Q:9,K:0};
@@ -69,7 +70,7 @@ function pickSq(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.l
 const HOW={P:'marches forward one square (two on its first move) and captures one square diagonally.',N:'moves in an L shape, and can jump over other pieces.',B:'slides any distance diagonally.',R:'slides any distance straight up, down, left or right.',Q:'slides any distance in a straight line or a diagonal — the strongest piece!',K:'steps one square in any direction. Keep him safe!'};
 canvas.addEventListener('click',e=>{AC();if(skipFn){skipFn();return}if(!canTouch())return;const i=pickSq(e);if(i<0)return;
  const t=targets.find(m=>m.to==i);bad=null;
- if(sel>=0&&t){sel=-1;targets=[];play(t);return}
+ if(sel>=0&&t){sel=-1;targets=[];if(t.promo&&!(mode=='ai'&&S.turn=='b')){render();choosePromo(t.piece[0]).then(k=>{if(k&&!busy&&S.b[t.from]==t.piece)play(withPromo(t,k));else render()})}else play(t);return}
  const pm=sel>=0&&pseudo(S).find(m=>m.from==sel&&m.to==i);
  if(pm){const s2=make(S,pm),k=s2.b.indexOf(S.turn+'K'),att=pseudo(s2).filter(m=>m.to==k).map(m=>m.from);
   const who=att.length?theName(pid[att[0]],s2.b[att[0]]):'an enemy warrior';

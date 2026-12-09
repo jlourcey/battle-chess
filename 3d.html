@@ -584,6 +584,9 @@ const BUILD={};for(const t of 'PNBRQK')BUILD[t]=(A,k)=>buildPiece(t,A,k);
 
 /* ---------- rules engine ---------- */
 const NAMES={P:'Pawn',N:'Knight',B:'Bishop',R:'Rook',Q:'Queen',K:'King'};
+/* a pawn that reaches the far side becomes the piece the player picked (the computer always picks a Queen) */
+const promoT=m=>typeof m.promo=='string'?m.promo:'Q',withPromo=(m,t)=>m.promo&&/^[QRBN]$/.test(t||'')?Object.assign({},m,{promo:t}):m;
+const PROMO_SAY={Q:a=>`All hail the new ${a} Queen!`,R:a=>`A mighty new ${a} Rook stands guard!`,B:a=>`A wise new ${a} Bishop appears!`,N:a=>`A brave new ${a} Knight charges in!`};
 const VERB={P:'slashes',N:'tramples',B:'blasts',R:'crushes',Q:'zaps',K:'bonks'};
 const VAL={P:100,N:320,B:330,R:500,Q:900,K:0};
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
@@ -610,7 +613,7 @@ function pseudo(st){const b=st.b,c=st.turn,e=opp(c),ms=[];
   }else{for(const[dr,df]of t=='B'?DG:t=='R'?OR:QD){let rr=r+dr,ff=f+df;while(on(rr,ff)){const to=rr*8+ff;if(!b[to])add(to);else{if(b[to][0]==e)add(to);break}rr+=dr;ff+=df}}}
  }return ms}
 function make(st,m){const b=st.b.slice(),c=st.turn,cr=Object.assign({},st.cr);
- b[m.to]=m.promo?c+'Q':m.piece;b[m.from]=null;
+ b[m.to]=m.promo?c+promoT(m):m.piece;b[m.from]=null;
  if(m.ep)b[(m.from&~7)|(m.to&7)]=null;
  if(m.castle=='K'){b[m.from+1]=b[m.from+3];b[m.from+3]=null}
  if(m.castle=='Q'){b[m.from-1]=b[m.from-4];b[m.from-4]=null}
@@ -1052,8 +1055,8 @@ async function fight(m,A,V,vi){SKIP=false;skipFn=skipAll;const c=mkCtx(m,A,V,vi)
  smp('cloth1',.5);sfx.sting();await tw(380,k=>A.root.position.y=Math.sin(k*Math.PI)*.2,EA.out);sparks(chestOf(A,.6),12,'#fff2b0',1.6);
  ovDel(c.ab);await W(300);clearOV();SKIP=false;skipFn=null}
 
-/* ---------- a pawn reaches the far side: spin, a flood of light, and a Queen rises from the mist ---------- */
-async function promote(sq,P,c){SKIP=false;skipFn=skipAll;const p=sqPos(sq);
+/* ---------- a pawn reaches the far side: spin, a flood of light, and the chosen warrior rises from the mist ---------- */
+async function promote(sq,P,c,T='Q'){SKIP=false;skipFn=skipAll;const p=sqPos(sq);
  setStatus(`${cap1(theName(pid[sq],c+"P"))} reached the far side!`);sfx.magic();sfx.swell();
  const halo=spr(GLOW,'#ffe08a',.2);halo.position.set(p.x,.45,p.z);scene.add(halo);const pl=new THREE.PointLight('#ffe7a0',0,4,1.6);pl.position.set(p.x,.9,p.z);scene.add(pl);
  for(let i=0;i<16;i++){const s=spr(GLOW,'#fff6c8',.08);const q=p.clone().add(v3((Math.random()-.5)*2,.2+Math.random()*1.2,(Math.random()-.5)*2));s.position.copy(q);scene.add(s);const tg=v3(p.x,.45,p.z);tw(700+Math.random()*800,k=>s.position.lerpVectors(q,tg,k),EA.in).then(()=>{scene.remove(s);s.material.dispose()})}
@@ -1062,7 +1065,7 @@ async function promote(sq,P,c){SKIP=false;skipFn=skipAll;const p=sqPos(sq);
  sfx.chime();smp('bell',.3,1.6,.15);const gl=$('#glow'),sp=v3(p.x,.5,p.z).project(camera);gl.style.setProperty('--gx',((sp.x+1)/2*100).toFixed(1)+'%');gl.style.setProperty('--gy',((1-sp.y)/2*100).toFixed(1)+'%');
  await tw(420,k=>gl.style.opacity=k,EA.in);
  removeFig(P);scene.remove(halo);
- const Q=makeFig(c+'Q',sq);figs[sq]=Q;Q.root.scale.setScalar(Q.s0*.4);Q.root.position.y=-.35;
+ const Q=makeFig(c+T,sq);figs[sq]=Q;Q.root.scale.setScalar(Q.s0*.4);Q.root.position.y=-.35;
  const mist=[];for(let i=0;i<14;i++){const s=spr(SMOKE,'#f4f1ff',.9+Math.random()*.7,false,.9);s.position.set(p.x+(Math.random()-.5)*.9,.15+Math.random()*.6,p.z+(Math.random()-.5)*.9);scene.add(s);mist.push(s)}
  await W(400);setStatus('Out of the mist…');
  await tw(1000,k=>gl.style.opacity=1-k,EA.out);
@@ -1070,7 +1073,7 @@ async function promote(sq,P,c){SKIP=false;skipFn=skipAll;const p=sqPos(sq);
  const mp=mist.map(s=>s.position.clone());
  tw(2200,k=>mist.forEach((s,i)=>{const a=i*2.4;s.position.set(mp[i].x+Math.cos(a)*k*1.2,mp[i].y+k*.4,mp[i].z+Math.sin(a)*k*1.2);s.material.opacity=.9*(1-k)}),EA.out).then(()=>mist.forEach(s=>{scene.remove(s);s.material.dispose()}));
  await tw(1300,k=>{Q.root.scale.setScalar(Q.s0*lerp(.4,1,k));Q.root.position.y=lerp(-.35,0,k)+Math.sin(k*Math.PI)*.15;Q.root.rotation.y=homeRot(c)+(1-k)*Math.PI*2},EA.out);
- setStatus('All hail the new Queen!');sfx.sting();ringAt(p,'#ffe08a',2.8);sparks(v3(p.x,.7,p.z),24,'#fff2b0',2);
+ setStatus(PROMO_SAY[T](ARMIES[H[c]].adj));sfx.sting();ringAt(p,'#ffe08a',2.8);sparks(v3(p.x,.7,p.z),24,'#fff2b0',2);
  tw(800,k=>pl.intensity=10*(1-k)).then(()=>scene.remove(pl));
  await W(1300);SKIP=false;skipFn=null}
 
@@ -1086,6 +1089,7 @@ const net={peer:null,conn:null,host:false,live:false,code:null,side:null,data:nu
 const statusEl=$('#status');
 const flip=()=>mode=='online'&&net.side=='b';
 const hn=c=>ARMIES[H[c]].name;
+const promoArt=p=>`<span style="color:${ARMIES[H[p[0]]].m};text-shadow:0 0 2px #fff,0 0 6px #fff8">${GLYPH[p[1]]}︎</span>`;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
 /* ---------- warrior names: a King and one Champion per side ---------- */
@@ -1105,7 +1109,7 @@ function moveIds(p0,m,vi){const p=p0.slice();if(vi!=m.to)p[vi]=null;p[m.to]=p[m.
 function commit(m){const vi=m.ep?((m.from&~7)|(m.to&7)):m.to;
  hist.push({S,caps:{w:caps.w.slice(),b:caps.b.slice()},last,moves:moves.slice(),pid:pid.slice(),log:log.slice(),danger:Object.assign({},danger)});
  if(m.cap){caps[m.piece[0]].push(m.cap);log.push({n:moves.length,a:pid[m.from],ap:m.piece,v:pid[vi],vp:m.cap})}
- pid=moveIds(pid,m,vi);S=make(S,m);last=m;moves.push([m.from,m.to]);
+ pid=moveIds(pid,m,vi);S=make(S,m);last=m;moves.push(m.promo?[m.from,m.to,promoT(m)]:[m.from,m.to]);
  for(let s=0;s<64;s++){const p=S.b[s];if(p&&p[1]!='K'&&attacked(S.b,s,opp(p[0])))danger[pid[s]]=(danger[pid[s]]||0)+1}}
 /* ---------- drawing the page around the board ---------- */
 const PTS={P:1,N:3,B:3,R:5,Q:9,K:0};
@@ -1145,7 +1149,7 @@ function pickSq(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.l
 const HOW={P:'marches forward one square (two on its first move) and captures one square diagonally.',N:'moves in an L shape, and can jump over other pieces.',B:'slides any distance diagonally.',R:'slides any distance straight up, down, left or right.',Q:'slides any distance in a straight line or a diagonal — the strongest piece!',K:'steps one square in any direction. Keep him safe!'};
 canvas.addEventListener('click',e=>{AC();if(skipFn){skipFn();return}if(!canTouch())return;const i=pickSq(e);if(i<0)return;
  const t=targets.find(m=>m.to==i);bad=null;
- if(sel>=0&&t){sel=-1;targets=[];play(t);return}
+ if(sel>=0&&t){sel=-1;targets=[];if(t.promo&&!(mode=='ai'&&S.turn=='b')){render();choosePromo(t.piece[0]).then(k=>{if(k&&!busy&&S.b[t.from]==t.piece)play(withPromo(t,k));else render()})}else play(t);return}
  const pm=sel>=0&&pseudo(S).find(m=>m.from==sel&&m.to==i);
  if(pm){const s2=make(S,pm),k=s2.b.indexOf(S.turn+'K'),att=pseudo(s2).filter(m=>m.to==k).map(m=>m.from);
   const who=att.length?theName(pid[att[0]],s2.b[att[0]]):'an enemy warrior';
@@ -1172,7 +1176,7 @@ async function play(m,remote){const g=gen;busy=true;sel=-1;targets=[];bad=null;h
  commit(m);render();
  if(!m.cap)smp(rnd(['cloth1','cloth2']),.3);
  if(mode=='online'&&!remote)sendMoves();
- if(m.promo&&A&&scenes)await promote(m.to,A,m.piece[0]);
+ if(m.promo&&A&&scenes)await promote(m.to,A,m.piece[0],promoT(m));
  if(g!==gen)return;
  busy=false;render();settle('a move');
  if(checkEnd())return;
@@ -1223,7 +1227,7 @@ function findHint(){const ms=legal(S);let best=null,bv=-1e9;
  for(const m of ms){const v=-search(make(S,m),2,-1e9,1e9)+Math.random()*3+style(m);if(v>bv){bv=v;best=m}}return best}
 function explain(m){const me=m.piece[0],th=opp(me),s2=make(S,m),N=NAMES[m.piece[1]].toLowerCase(),nm=p=>NAMES[p[1]].toLowerCase();
  if(!legal(s2).length&&inCheck(s2,th))return `Checkmate! Your ${N} wins the game right here.`;
- if(m.promo)return 'Your pawn can reach the far side and become a Queen!';
+ if(m.promo)return 'Your pawn can reach the far side and become a Queen, Rook, Bishop or Knight — you choose!';
  if(m.cap){if(!attacked(s2.b,m.to,th))return `Your ${N} can take their ${nm(m.cap)} for free.`;if(VAL[m.cap[1]]>VAL[m.piece[1]])return `Your ${N} can take their ${nm(m.cap)} — a winning trade.`;return `Your ${N} can trade with their ${nm(m.cap)}.`}
  if(m.piece[1]!='K'&&attacked(S.b,m.from,th)&&!attacked(s2.b,m.to,th))return `Your ${N} is under attack — this moves it to safety.`;
  if(inCheck(s2,th))return `Your ${N} can put their King in check.`;
@@ -1283,6 +1287,21 @@ $('#swapBtn').onclick=()=>{$('#endm').classList.remove('on');H={w:H.b,b:H.w};NM=
 $('#newGameBtn').onclick=openSetup;
 $('#overBtn').onclick=showEnd;
 $('#viewBtn').onclick=()=>$('#endm').classList.remove('on');
+/* ---------- promotion: a pawn reached the far side, so the player picks its new warrior ---------- */
+function choosePromo(c){return new Promise(done=>{
+ if(!$('#promoCss')){const st=document.createElement('style');st.id='promoCss';st.textContent=`#promo .card{text-align:center}#promo h2{margin:.1em 0 .2em;font-size:1.45rem}#promo p{margin:0 0 14px;opacity:.85}
+  #promo .pg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  #promo .pg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 10px;border-radius:14px;border:2px solid #ffffff22;background:#ffffff10;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+  #promo .pg button:hover,#promo .pg button:focus-visible{border-color:#ffe08a;background:#ffe08a22;outline:none}
+  #promo .pa{width:58px;height:58px;display:grid;place-items:center;font-size:46px;line-height:1}#promo .pa svg{width:100%;height:100%}
+  #promo small{font-weight:400;opacity:.75;font-size:.72rem}#promo .back{margin-top:14px;background:none;border:0;color:inherit;opacity:.75;text-decoration:underline;font:inherit;cursor:pointer}
+  @media(max-width:420px){#promo .pg{grid-template-columns:repeat(2,1fr)}}`;document.head.appendChild(st)}
+ const A=ARMIES[H[c]],ov=document.createElement('div');ov.className='modal on';ov.id='promo';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','promoT');
+ const why={Q:'strongest',R:'straight lines',B:'diagonals',N:'jumps'};
+ ov.innerHTML=`<div class="card"><h2 id="promoT">Your pawn reached the far side!</h2><p>Choose a new warrior for the ${A.name} army:</p><div class="pg">${'QRBN'.split('').map(t=>`<button data-t="${t}"><span class="pa">${promoArt(c+t)}</span>${NAMES[t]}<small>${why[t]}</small></button>`).join('')}</div><button class="back">Go back</button></div>`;
+ const end=t=>{ov.remove();document.removeEventListener('keydown',key);done(t)},key=e=>{if(e.key=='Escape')end(null)};
+ ov.querySelectorAll('.pg button').forEach(b=>b.onclick=()=>{AC();smp&&smp('cloth1',.4);end(b.dataset.t)});ov.querySelector('.back').onclick=()=>end(null);
+ document.addEventListener('keydown',key);document.body.appendChild(ov);ov.querySelector('.pg button').focus()})}
 
 /* ---------- two-phone play (direct phone-to-phone link, no accounts) ---------- */
 const CH='ABCDEFGHJKMNPQRSTUVWXYZ',PFX='maxmythchess-';
@@ -1337,15 +1356,15 @@ function onRemote(){const d=net.data;if(!d)return;const hs=d.houses||{};
  else bn.classList.remove('on');
  if(busy){net.pending=true;return}
  syncRemote()}
-function valid(m){return Array.isArray(m)&&m.length==2&&Number.isInteger(m[0])&&Number.isInteger(m[1])&&m[0]>=0&&m[0]<64&&m[1]>=0&&m[1]<64}
+function valid(m){return Array.isArray(m)&&(m.length==2||(m.length==3&&/^[QRBN]$/.test(m[2])))&&Number.isInteger(m[0])&&Number.isInteger(m[1])&&m[0]>=0&&m[0]<64&&m[1]>=0&&m[1]<64}
 function syncRemote(){const d=net.data;if(!d)return;const rm=(Array.isArray(d.moves)?d.moves:[]).filter(valid);
- const same=rm.length>=moves.length&&moves.every((m,i)=>m[0]==rm[i][0]&&m[1]==rm[i][1]);
+ const same=rm.length>=moves.length&&moves.every((m,i)=>m[0]==rm[i][0]&&m[1]==rm[i][1]&&(m[2]||'')==(rm[i][2]||''));
  if(!same){rebuild(rm);return}
  if(rm.length==moves.length){render();return}
  while(moves.length<rm.length-1)if(!applySilent(rm[moves.length]))return rebuild(rm);
- const [f,t]=rm[rm.length-1],m=legal(S).find(m=>m.from==f&&m.to==t);if(!m)return rebuild(rm);
- play(m,true)}
-function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(m);return true}
+ const [f,t,k]=rm[rm.length-1],m=legal(S).find(m=>m.from==f&&m.to==t);if(!m)return rebuild(rm);
+ play(withPromo(m,k),true)}
+function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(withPromo(m,mv[2]));return true}
 function rebuild(rm){$('#endm').classList.remove('on');S=fresh();hist=[];caps={w:[],b:[]};moves=[];last=null;over=false;endInfo=null;sel=-1;targets=[];pid=initIds();log=[];danger={};hintMv=null;clearDebris();
  for(const mv of rm)if(!applySilent(mv))break;render();settle('syncing with the other phone');checkEnd(true)}
 

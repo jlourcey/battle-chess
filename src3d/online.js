@@ -51,14 +51,14 @@ function onRemote(){const d=net.data;if(!d)return;const hs=d.houses||{};
  else bn.classList.remove('on');
  if(busy){net.pending=true;return}
  syncRemote()}
-function valid(m){return Array.isArray(m)&&m.length==2&&Number.isInteger(m[0])&&Number.isInteger(m[1])&&m[0]>=0&&m[0]<64&&m[1]>=0&&m[1]<64}
+function valid(m){return Array.isArray(m)&&(m.length==2||(m.length==3&&/^[QRBN]$/.test(m[2])))&&Number.isInteger(m[0])&&Number.isInteger(m[1])&&m[0]>=0&&m[0]<64&&m[1]>=0&&m[1]<64}
 function syncRemote(){const d=net.data;if(!d)return;const rm=(Array.isArray(d.moves)?d.moves:[]).filter(valid);
- const same=rm.length>=moves.length&&moves.every((m,i)=>m[0]==rm[i][0]&&m[1]==rm[i][1]);
+ const same=rm.length>=moves.length&&moves.every((m,i)=>m[0]==rm[i][0]&&m[1]==rm[i][1]&&(m[2]||'')==(rm[i][2]||''));
  if(!same){rebuild(rm);return}
  if(rm.length==moves.length){render();return}
  while(moves.length<rm.length-1)if(!applySilent(rm[moves.length]))return rebuild(rm);
- const [f,t]=rm[rm.length-1],m=legal(S).find(m=>m.from==f&&m.to==t);if(!m)return rebuild(rm);
- play(m,true)}
-function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(m);return true}
+ const [f,t,k]=rm[rm.length-1],m=legal(S).find(m=>m.from==f&&m.to==t);if(!m)return rebuild(rm);
+ play(withPromo(m,k),true)}
+function applySilent(mv){const m=legal(S).find(x=>x.from==mv[0]&&x.to==mv[1]);if(!m)return false;commit(withPromo(m,mv[2]));return true}
 function rebuild(rm){$('#endm').classList.remove('on');S=fresh();hist=[];caps={w:[],b:[]};moves=[];last=null;over=false;endInfo=null;sel=-1;targets=[];pid=initIds();log=[];danger={};hintMv=null;clearDebris();
  for(const mv of rm)if(!applySilent(mv))break;render();settle('syncing with the other phone');checkEnd(true)}

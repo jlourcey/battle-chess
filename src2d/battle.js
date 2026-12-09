@@ -278,12 +278,12 @@ const MOVES={
  flurryPistol:async c=>{await c.go(.6);c.arm('blade');for(let i=0;i<3;i++){await c.swing(i%2?'over':'side',{w:120,d:90});c.hit(.18)}await c.dash({x:c.cur.x-c.ux*c.s*.3,y:c.cur.y-c.uy*c.s*.3},220);await c.gun()},
  blunderbuss:async c=>{await c.gun(true);c.after=async()=>{say(c.A,'Har har HAR!',1300);sfx.laugh();for(let i=0;i<3;i++)await c.A_(c.A,[{transform:c.tr(c.cur)},{transform:c.tr(c.cur,`translateY(${-c.s*.06}px)`)},{transform:c.tr(c.cur)}],180)}}
 };
-/* ---------- promotion: the pawn spins, light floods the board, a Queen rises out of the mist ---------- */
+/* ---------- promotion: the pawn spins, light floods the board, the chosen warrior rises out of the mist ---------- */
 function promote(m){return new Promise(async res=>{const anims=[],waits=[];SKIP=false;
  const A_=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards',easing:'ease-in-out'},typeof o=='number'?{duration:o}:o));anims.push(a);if(SKIP)a.finish();return a.finished.catch(()=>{})};
  const W=ms=>SKIP?Promise.resolve():new Promise(r=>{const t=setTimeout(r,ms);waits.push(()=>{clearTimeout(t);r()})});
  fSkip=()=>{SKIP=true;anims.forEach(a=>{try{a.finish()}catch(e){}});waits.forEach(f=>f())};
- const P=sqPos(m.to),s=P.s,c=m.piece[0],Q=pieceSvg(m.to),cx=P.x+s/2,cy=P.y+s/2,frame=board.parentNode;
+ const P=sqPos(m.to),s=P.s,c=m.piece[0],T=promoT(m),Q=pieceSvg(m.to),cx=P.x+s/2,cy=P.y+s/2,frame=board.parentNode;
  Q.style.opacity=0;
  const at=(dy,extra)=>`translate(${P.x}px,${P.y+dy}px)${extra?' '+extra:''}`;
  const pw=mk('fa',pc(c+'P'),fxl,{width:s+'px',height:s+'px',zIndex:3,transform:at(0)});
@@ -299,14 +299,14 @@ function promote(m){return new Promise(async res=>{const anims=[],waits=[];SKIP=
  await A_(light,[{clipPath:`circle(0px at ${cx}px ${cy}px)`},{clipPath:`circle(${R}px at ${cx}px ${cy}px)`}],{duration:420,easing:'ease-in'});
  pw.remove();halo.remove();
  const mist=[];for(let i=0;i<12;i++){const sz=s*(1.1+Math.random()*1.3),e=mk('fx','',fxl,{left:cx-sz/2+(Math.random()-.5)*s*1.5+'px',top:cy-sz/2+(Math.random()-.5)*s*1.1+'px',width:sz+'px',height:sz+'px',borderRadius:'50%',background:'radial-gradient(#f2efffee,#e6e2ff88 40%,#e6e2ff00 70%)',zIndex:5});mist.push(e)}
- const q=mk('fa',pc(c+'Q'),fxl,{width:s+'px',height:s+'px',transformOrigin:'50% 92%',zIndex:4,opacity:0});
+ const q=mk('fa',pc(c+T),fxl,{width:s+'px',height:s+'px',transformOrigin:'50% 92%',zIndex:4,opacity:0});
  await W(450);setStatus('Out of the mist…');
  await A_(light,[{opacity:1},{opacity:0}],{duration:1000,easing:'ease-out'});light.remove();
  sfx.fanfare();
  A_(q,[{transform:at(s*.3,'scale(.45)'),opacity:0,filter:'brightness(3) blur(3px)'},{transform:at(-s*.12,'scale(1.2)'),opacity:1,filter:'brightness(1.7) blur(0px)',offset:.7},{transform:at(0),opacity:1,filter:'brightness(1) blur(0px)'}],{duration:1400,easing:'ease-out'});
  await W(500);
  mist.forEach(e=>{const a=Math.random()*Math.PI*2;A_(e,[{transform:'scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*s*1.6}px,${Math.sin(a)*s*1.2}px) scale(1.9)`,opacity:0}],{duration:1700+Math.random()*700,easing:'ease-out'})});
- await W(500);setStatus(`All hail the new ${ARMIES[H[c]].adj} Queen!`);sfx.sting();
+ await W(500);setStatus(PROMO_SAY[T](ARMIES[H[c]].adj));sfx.sting();
  const wv=mk('fx wave','',fxl,{left:cx-s+'px',top:cy-s+'px',width:s*2+'px',height:s*2+'px',borderWidth:'3px',borderColor:'#ffe08a',zIndex:6});
  A_(wv,[{transform:'scale(.1)',opacity:1},{transform:'scale(1)',opacity:0}],{duration:600,easing:'cubic-bezier(.1,.7,.3,1)'});
  await W(1400);

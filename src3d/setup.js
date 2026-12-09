@@ -36,3 +36,18 @@ $('#swapBtn').onclick=()=>{$('#endm').classList.remove('on');H={w:H.b,b:H.w};NM=
 $('#newGameBtn').onclick=openSetup;
 $('#overBtn').onclick=showEnd;
 $('#viewBtn').onclick=()=>$('#endm').classList.remove('on');
+/* ---------- promotion: a pawn reached the far side, so the player picks its new warrior ---------- */
+function choosePromo(c){return new Promise(done=>{
+ if(!$('#promoCss')){const st=document.createElement('style');st.id='promoCss';st.textContent=`#promo .card{text-align:center}#promo h2{margin:.1em 0 .2em;font-size:1.45rem}#promo p{margin:0 0 14px;opacity:.85}
+  #promo .pg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  #promo .pg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 10px;border-radius:14px;border:2px solid #ffffff22;background:#ffffff10;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+  #promo .pg button:hover,#promo .pg button:focus-visible{border-color:#ffe08a;background:#ffe08a22;outline:none}
+  #promo .pa{width:58px;height:58px;display:grid;place-items:center;font-size:46px;line-height:1}#promo .pa svg{width:100%;height:100%}
+  #promo small{font-weight:400;opacity:.75;font-size:.72rem}#promo .back{margin-top:14px;background:none;border:0;color:inherit;opacity:.75;text-decoration:underline;font:inherit;cursor:pointer}
+  @media(max-width:420px){#promo .pg{grid-template-columns:repeat(2,1fr)}}`;document.head.appendChild(st)}
+ const A=ARMIES[H[c]],ov=document.createElement('div');ov.className='modal on';ov.id='promo';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','promoT');
+ const why={Q:'strongest',R:'straight lines',B:'diagonals',N:'jumps'};
+ ov.innerHTML=`<div class="card"><h2 id="promoT">Your pawn reached the far side!</h2><p>Choose a new warrior for the ${A.name} army:</p><div class="pg">${'QRBN'.split('').map(t=>`<button data-t="${t}"><span class="pa">${promoArt(c+t)}</span>${NAMES[t]}<small>${why[t]}</small></button>`).join('')}</div><button class="back">Go back</button></div>`;
+ const end=t=>{ov.remove();document.removeEventListener('keydown',key);done(t)},key=e=>{if(e.key=='Escape')end(null)};
+ ov.querySelectorAll('.pg button').forEach(b=>b.onclick=()=>{AC();smp&&smp('cloth1',.4);end(b.dataset.t)});ov.querySelector('.back').onclick=()=>end(null);
+ document.addEventListener('keydown',key);document.body.appendChild(ov);ov.querySelector('.pg button').focus()})}

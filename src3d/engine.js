@@ -1,5 +1,8 @@
 /* ---------- rules engine ---------- */
 const NAMES={P:'Pawn',N:'Knight',B:'Bishop',R:'Rook',Q:'Queen',K:'King'};
+/* a pawn that reaches the far side becomes the piece the player picked (the computer always picks a Queen) */
+const promoT=m=>typeof m.promo=='string'?m.promo:'Q',withPromo=(m,t)=>m.promo&&/^[QRBN]$/.test(t||'')?Object.assign({},m,{promo:t}):m;
+const PROMO_SAY={Q:a=>`All hail the new ${a} Queen!`,R:a=>`A mighty new ${a} Rook stands guard!`,B:a=>`A wise new ${a} Bishop appears!`,N:a=>`A brave new ${a} Knight charges in!`};
 const VERB={P:'slashes',N:'tramples',B:'blasts',R:'crushes',Q:'zaps',K:'bonks'};
 const VAL={P:100,N:320,B:330,R:500,Q:900,K:0};
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
@@ -26,7 +29,7 @@ function pseudo(st){const b=st.b,c=st.turn,e=opp(c),ms=[];
   }else{for(const[dr,df]of t=='B'?DG:t=='R'?OR:QD){let rr=r+dr,ff=f+df;while(on(rr,ff)){const to=rr*8+ff;if(!b[to])add(to);else{if(b[to][0]==e)add(to);break}rr+=dr;ff+=df}}}
  }return ms}
 function make(st,m){const b=st.b.slice(),c=st.turn,cr=Object.assign({},st.cr);
- b[m.to]=m.promo?c+'Q':m.piece;b[m.from]=null;
+ b[m.to]=m.promo?c+promoT(m):m.piece;b[m.from]=null;
  if(m.ep)b[(m.from&~7)|(m.to&7)]=null;
  if(m.castle=='K'){b[m.from+1]=b[m.from+3];b[m.from+3]=null}
  if(m.castle=='Q'){b[m.from-1]=b[m.from-4];b[m.from-4]=null}

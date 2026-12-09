@@ -14,7 +14,7 @@ async function play(m,remote){const g=gen;busy=true;sel=-1;targets=[];bad=null;h
  commit(m);render();
  if(!m.cap)smp(rnd(['cloth1','cloth2']),.3);
  if(mode=='online'&&!remote)sendMoves();
- if(m.promo&&A&&scenes)await promote(m.to,A,m.piece[0]);
+ if(m.promo&&A&&scenes)await promote(m.to,A,m.piece[0],promoT(m));
  if(g!==gen)return;
  busy=false;render();settle('a move');
  if(checkEnd())return;
@@ -65,7 +65,7 @@ function findHint(){const ms=legal(S);let best=null,bv=-1e9;
  for(const m of ms){const v=-search(make(S,m),2,-1e9,1e9)+Math.random()*3+style(m);if(v>bv){bv=v;best=m}}return best}
 function explain(m){const me=m.piece[0],th=opp(me),s2=make(S,m),N=NAMES[m.piece[1]].toLowerCase(),nm=p=>NAMES[p[1]].toLowerCase();
  if(!legal(s2).length&&inCheck(s2,th))return `Checkmate! Your ${N} wins the game right here.`;
- if(m.promo)return 'Your pawn can reach the far side and become a Queen!';
+ if(m.promo)return 'Your pawn can reach the far side and become a Queen, Rook, Bishop or Knight — you choose!';
  if(m.cap){if(!attacked(s2.b,m.to,th))return `Your ${N} can take their ${nm(m.cap)} for free.`;if(VAL[m.cap[1]]>VAL[m.piece[1]])return `Your ${N} can take their ${nm(m.cap)} — a winning trade.`;return `Your ${N} can trade with their ${nm(m.cap)}.`}
  if(m.piece[1]!='K'&&attacked(S.b,m.from,th)&&!attacked(s2.b,m.to,th))return `Your ${N} is under attack — this moves it to safety.`;
  if(inCheck(s2,th))return `Your ${N} can put their King in check.`;
