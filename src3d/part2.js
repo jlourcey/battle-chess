@@ -72,6 +72,7 @@ const BLOBG=new THREE.PlaneGeometry(.62,.62).rotateX(-Math.PI/2),BLOBM=new THREE
    shortcut: one model per army+piece, add entries here as more models arrive */
 const HDM={'greek:P':{url:'models/greek_pawn_anim.glb',h:.82,rot:0,/* no finger bones and the palm faces back, so the spear is aimed (measured) to point forward and a little up at rest and in the stab */
   props:{R:{bone:'mixamorigRightHand',at:[0,.09,.03],pos:[0,0,0],rot:[1.235,.149,.21]},sh:{bone:'mixamorigLeftForeArm',at:[0,.12,-.07],pos:[0,0,0],rot:[0,Math.PI,0]}},by:'Hoplite Warrior by Casey DeDore, CC BY 4.0 (recoloured; animations: Mixamo)',src:'https://sketchfab.com/3d-models/hoplite-warrior-62d5291dd0454cb28a29a37056a59013'},
+ 'aztec:P':{url:'models/aztec_pawn_anim.glb',h:1,rot:0,by:'Jaguar Warrior of the Temple by Ognomdrol, CC BY 4.0 (animations: Mixamo)',src:'https://sketchfab.com/3d-models/jaguar-warrior-of-the-temple-b11887dcc58942b3a329bbbbd6863ed9'},
  'aztec:B':{url:'models/aztec_bishop_anim.glb',h:1,rot:0,by:'Aztec Eagle Knight by Pigcraft, CC BY 4.0 (recoloured, head turned; animations: Mixamo)',src:'https://sketchfab.com/3d-models/aztec-eagle-knight-7c09cd90834d4f7c95568a18d76c05a9'},
  'roman:P':{url:'models/roman_pawn.glb',h:.82,rot:0,/* at = bone units. Sword: inside the curled fingers (fingers run +Y, curl to +Z, index finger on +X), blade out past the index finger.
      Shield: forearm runs +Y and the body lies toward +Z, so it sits on the -Z side facing out */
