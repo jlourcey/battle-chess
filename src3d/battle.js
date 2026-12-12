@@ -247,8 +247,9 @@ async function fight(m,A,V,vi){SKIP=false;skipFn=skipAll;const c=mkCtx(m,A,V,vi)
  setStatus(`${cap1(nameAt(m.from))} attacks!`);
  say({f:A,h:topH(A)+.2},rnd(c.AR.say.atk),1500);
  turnTo(V,faceAng(-c.dir.x,-c.dir.z),400);
+ A.anim='attack';
  try{await (RECIPES[key]||RECIPES.quickSlash)(c)}catch(e){console.error(e)}
- await c.kill();
+ await c.kill();A.anim=A.acts&&A.acts.victory?'victory':null;setTimeout(()=>{if(A.anim=='victory')A.anim=null},1700);
  setStatus(m.ep?`En passant! ${cap1(nameAt(m.from))} catches ${theNameAt(vi)} as it rushes past!`:`${cap1(nameAt(m.from))} ${RV[key]||'defeats'} ${theNameAt(vi)}!`);
  await W(450);if(c.after){try{await c.after()}catch(e){console.error(e)}}
  A.lockR=A.lockL=0;if(A.Hs)A.Hs.pivot.rotation.x=0;A.root.scale.setScalar(A.s0);if(A.R.body&&A.t=='R')A.R.body.scale.set(1,1,1);await tw(300,k=>restArms(A,k));

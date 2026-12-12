@@ -31,7 +31,10 @@ function smokeAt(p,n,color='#cfc8bc',up=.5,spread=.4,size=.5){for(let i=0;i<n;i+
 const shake=a=>camShake=Math.max(camShake,a);
 const DEBRIS=[];
 function clearDebris(){for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(let i=FX.length-1;i>=0;i--)if(FX[i].stay){scene.remove(FX[i].o);FX.splice(i,1)}}
-function shatter(f,dir){const ms=[];if(f.blob){f.blob.removeFromParent();f.blob=null}f.root.updateMatrixWorld(true);f.root.traverse(o=>{if(o.isMesh)ms.push(o)});
+function shatter(f,dir){if(f.mix&&f.acts.death)hdDie(f);
+ /* a still (unanimated) model tumbles away whole: its parts are clothes and body, so splitting it would undress it */
+ if(f.hdStill){const m=f.hdStill;f.hdStill=null;scene.attach(m);addFX(m,{v:new THREE.Vector3(dir.x*2.2,2.6,dir.z*2.2),g:9.5,life:1.6,bounce:.02,spin:new THREE.Vector3((Math.random()-.5)*6,(Math.random()-.5)*4,(Math.random()-.5)*6),shrink:1,s0:m.scale.clone()})}
+ const ms=[];if(f.blob){f.blob.removeFromParent();f.blob=null}f.root.updateMatrixWorld(true);f.root.traverse(o=>{if(o.isMesh&&o.visible)ms.push(o)});
  const keep=new Set(ms.slice().sort(()=>Math.random()-.5).slice(0,5));
  for(const m of ms){scene.attach(m);const st=keep.has(m);addFX(m,{stay:st,v:new THREE.Vector3(dir.x*(1+Math.random()*2.2)+(Math.random()-.5)*2.6,1.4+Math.random()*2.6,dir.z*(1+Math.random()*2.2)+(Math.random()-.5)*2.6),g:9.5,life:1.5+Math.random()*.6,bounce:.02,spin:new THREE.Vector3((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16),shrink:!st,s0:m.scale.clone()})}
  scene.remove(f.root)}
@@ -50,21 +53,41 @@ const homeRot=c=>c=='w'?Math.PI:0;
 let figs={};
 function makeFig(p,sq){const c=p[0],k=H[c],t=p[1],A=ARMIES[k],b=BUILD[t](A,k);
  /* realistic model: the code figure stays (hidden) so every recipe keeps its rig; the model rides on R.body */
- const hd=HDG[k+':'+t];if(hd){b.root.traverse(o=>{if(o.isMesh)o.visible=false});b.R.body.add(hd.clone())}
+ const hd=HDG[k+':'+t];let hdm=null;if(hd){b.root.traverse(o=>{if(o.isMesh)o.visible=false});hdm=SkeletonUtils.clone(hd);b.R.body.add(hdm);
+  /* hand the code figure's own sword and shield to the model's bones, so recipes that touch R.propR / R.shield still work */
+  const pr=HDM[k+':'+t].props;if(pr){b.root.scale.setScalar(b.sc*1.5);b.root.updateMatrixWorld(true);const rs=b.root.getWorldScale(new THREE.Vector3()).x;
+   for(const [key,obj] of [['R',b.R.propR],['sh',b.R.shield]]){const q=pr[key],bone=q&&obj&&hdm.getObjectByName(q.bone);if(!bone)continue;
+    const hold=new THREE.Group();bone.add(hold);hold.scale.setScalar(rs/bone.getWorldScale(new THREE.Vector3()).x);if(q.at)hold.position.set(...q.at);
+    hold.add(obj);obj.position.set(...q.pos);obj.rotation.set(...q.rot);obj.traverse(o=>{if(o.isMesh)o.visible=true})}}}
  const f={p,c,t,army:k,sq,root:b.root,R:b.R,Hs:b.Hs,ph:Math.random()*20,walk:0,s0:b.sc*1.5};
  f.meshes=[];b.root.scale.setScalar(f.s0);b.root.userData.fig=f;b.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;f.meshes.push(o)}});
  /* soft contact shadow under the base; kept on the floor in the render loop */
  const bl=new THREE.Mesh(BLOBG,BLOBM);bl.renderOrder=1;if(t=='R'||t=='N')bl.scale.set(1,1,1.5);b.root.add(bl);f.blob=bl;
+ /* animated models get their own mixer: idle/walk/attack/victory follow the game, death plays when captured */
+ if(hdm&&!HDA[k+':'+t].length)f.hdStill=hdm;
+ if(hdm&&HDA[k+':'+t].length){hdm.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false});f.hd=hdm;f.mix=new THREE.AnimationMixer(hdm);f.acts={};for(const c of HDA[k+':'+t])f.acts[c.name]=f.mix.clipAction(c);f.cur=null}
  b.root.position.copy(sqPos(sq));b.root.rotation.y=homeRot(c);scene.add(b.root);return f}
 const BLOBG=new THREE.PlaneGeometry(.62,.62).rotateX(-Math.PI/2),BLOBM=new THREE.MeshBasicMaterial({map:radTex([[0,'rgba(0,0,0,.5)'],[.55,'rgba(0,0,0,.22)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false});
 /* realistic models, test only: ?hd=1 swaps these in once loaded. h = height in figure units, rot = turn to face forward, by = credit line
    shortcut: one model per army+piece, add entries here as more models arrive */
-const HDM={'greek:P':{url:'models/greek_pawn.glb',h:.82,rot:0,by:'Hoplite Warrior by Casey DeDore, CC BY 4.0',src:'https://sketchfab.com/3d-models/hoplite-warrior-62d5291dd0454cb28a29a37056a59013'}},HDG={},HD=/[?&]hd=1/.test(location.search);
+const HDM={'greek:P':{url:'models/greek_pawn.glb',h:.82,rot:0,by:'Hoplite Warrior by Casey DeDore, CC BY 4.0',src:'https://sketchfab.com/3d-models/hoplite-warrior-62d5291dd0454cb28a29a37056a59013'},
+ 'roman:P':{url:'models/roman_pawn.glb',h:.82,rot:0,/* at = bone units. Sword: inside the curled fingers (fingers run +Y, curl to +Z, index finger on +X), blade out past the index finger.
+     Shield: forearm runs +Y and the body lies toward +Z, so it sits on the -Z side facing out */
+  props:{R:{bone:'mixamorigRightHand',at:[0,.15,.03],pos:[0,0,0],rot:[0,0,-Math.PI/2]},sh:{bone:'mixamorigLeftForeArm',at:[0,.12,-.065],pos:[0,0,0],rot:[0,Math.PI,0]}},by:'Roman Centurion Soldier by matoutou, CC BY 4.0 (animations: Mixamo)',src:'https://sketchfab.com/3d-models/roman-centurion-soldier-12a71507d7c94d2682ec7d5c74407a32'}},HDG={},HDA={},HD=/[?&]hd=1/.test(location.search);
 if(HD){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  for(const key in HDM){const d=HDM[key];ld.load(d.url,g=>{const o=g.scene,b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),w=new THREE.Group();
-  o.position.set(-c.x,-b.min.y,-c.z);w.add(o);w.scale.setScalar(d.h/(b.max.y-b.min.y));w.rotation.y=d.rot;HDG[key]=w;
+  o.position.set(-c.x,-b.min.y,-c.z);w.add(o);w.scale.setScalar(d.h/(b.max.y-b.min.y));w.rotation.y=d.rot;HDG[key]=w;HDA[key]=g.animations;
   const swap=()=>{if(busy)return setTimeout(swap,400);for(const q in figs){const f=figs[q];if(f.army+':'+f.t==key){removeFig(f);delete figs[q]}}syncFigs()};swap();
   const cr=document.querySelector('.hint');if(cr){const a=document.createElement('a');a.href=d.src;a.target='_blank';a.rel='noopener';a.textContent=d.by;cr.append(' Model: ',a,'.')}},undefined,e=>console.error('hd model',key,e))}}
+/* pick the clip that matches what the figure is doing; crossfade on change */
+function hdTick(f,dt){const want=f.anim||(f.walk?'walk':'idle'),a=f.acts[want];
+ if(a&&f.cur!==want){a.reset().setEffectiveWeight(1).fadeIn(.2).play();if(f.acts[f.cur])f.acts[f.cur].fadeOut(.2);f.cur=want}f.mix.update(dt)}
+/* a captured animated figure falls over where it stood instead of shattering, then sinks away */
+const CORPSES=[];
+function hdDie(f){const m=f.hd;scene.attach(m);m.traverse(o=>{if(o.isMesh)o.visible=true});f.mix.stopAllAction();
+ const a=f.acts.death;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=1.5;a.reset().play();f.hd=null;
+ const cp={m,mix:f.mix,age:0};CORPSES.push(cp);
+ const y0=m.position.y;tw(3200,()=>{}).then(()=>tw(700,k=>m.position.y=y0-.4*k)).then(()=>{scene.remove(m);CORPSES.splice(CORPSES.indexOf(cp),1)})}
 function removeFig(f){scene.remove(f.root);if(f.R.gem)f.R.gem.material.dispose()}
 function syncFigs(){for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(f&&(f.p!==p||f.army!==H[f.c])){removeFig(f);delete figs[s]}if(p&&!figs[s])figs[s]=makeFig(p,s)}
  for(const s in figs){const f=figs[s],q=sqPos(+s);f.sq=+s;f.root.position.set(q.x,0,q.z);f.root.rotation.set(0,homeRot(f.c),0);f.root.scale.setScalar(f.s0);f.walk=0;f.lockR=f.lockL=0;pose(f,0,0);restArms(f,1)}}
@@ -137,7 +160,7 @@ addEventListener('resize',fit);new ResizeObserver(fit).observe(view);
 const clock=new THREE.Clock();let PAUSED=false,tt=0,FLARE=0;
 function loop(){requestAnimationFrame(loop);const dt=PAUSED?(clock.getDelta(),0):Math.min(.05,clock.getDelta());tt+=dt;const t=tt;
  for(const x of [...TW]){x.t+=dt;const k=Math.min(1,x.t/x.d);try{x.fn(x.e(k))}catch(e){console.error(e)}if(k>=1){TW.delete(x);x.res()}}
- stepFX(dt);for(const s in figs){const f=figs[s];idle(f,t);if(f.blob)f.blob.position.y=(.004-f.root.position.y)/(f.root.scale.y||1)}
+ stepFX(dt);for(const c of CORPSES)c.mix.update(dt);for(const s in figs){const f=figs[s];idle(f,t);if(f.mix&&f.hd)hdTick(f,dt);if(f.blob)f.blob.position.y=(.004-f.root.position.y)/(f.root.scale.y||1)}
  FLARE=Math.max(0,FLARE-dt*.35);const fl=1+FLARE*2.2;for(const F of FIRES){const n=Math.sin(t*9+F.ph)*.5+Math.sin(t*23+F.ph*2)*.3;F.fs.scale.set((.7+n*.08)*fl,(.95+n*.14)*fl*1.2,1);F.fc.scale.set((.32+n*.04)*fl,(.42+n*.06)*fl,1);F.tg.forEach((s,i)=>{const m=Math.sin(t*(13+i*5)+F.ph*3+i);s.position.x=m*.06*(i?1:-1);s.scale.set((.26+m*.04)*fl,(.55+m*.18)*fl,1)});F.pl.intensity=(6+n*1.6)*(1+FLARE*4)}
  if(FLARE>.2&&Math.random()<dt*30){const F=rnd(FIRES),e=spr(GLOW,rnd(['#ffb04a','#ffd36a','#ff7a3a']),.1);e.position.copy(F.fs.getWorldPosition(new THREE.Vector3()));addFX(e,{v:new THREE.Vector3((Math.random()-.5)*1.4,1.5+Math.random()*2,(Math.random()-.5)*1.4),g:1,life:1.2,fade:1,own:1})}
  if(chkMesh){const q=.5+.5*Math.sin(t*6);chkMesh.scale.setScalar(1.25+.4*q);HM.chk.opacity=.55+.45*q}

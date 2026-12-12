@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const $=s=>document.querySelector(s);
 /* ---------- the armies: every army is pure data ----------
    colours: m/z card gradient, cloth/cloth2 fabrics, metal, trim (gold), skin, hair, plume, horse, stone (tower), roof, glow (magic)
