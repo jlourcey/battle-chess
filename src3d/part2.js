@@ -82,7 +82,7 @@ if(HD){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const swap=()=>{if(busy)return setTimeout(swap,400);for(const q in figs){const f=figs[q];if(f.army+':'+f.t==key){removeFig(f);delete figs[q]}}syncFigs()};swap();
   const cr=document.querySelector('.hint');if(cr){const a=document.createElement('a');a.href=d.src;a.target='_blank';a.rel='noopener';a.textContent=d.by;cr.append(' Model: ',a,'.')}},undefined,e=>console.error('hd model',key,e))}}
 /* pick the clip that matches what the figure is doing; crossfade on change */
-function hdTick(f,dt){const want=f.anim||(f.walk?'walk':'idle'),a=f.acts[want];
+function hdTick(f,dt){const an=f.anim,want=f.walk?((an=='attack'||an=='charge')&&f.acts.run?'run':'walk'):(an=='charge'?'idle':an||'idle'),a=f.acts[want]; /* charging at an enemy runs; the attack plays once he stands in front of it */
  if(a&&f.cur!==want){a.reset().setEffectiveWeight(1).fadeIn(.2).play();if(f.acts[f.cur])f.acts[f.cur].fadeOut(.2);f.cur=want}f.mix.update(dt)}
 /* a captured animated figure falls over where it stood instead of shattering, then sinks away */
 const CORPSES=[];

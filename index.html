@@ -846,7 +846,7 @@ if(HD){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const swap=()=>{if(busy)return setTimeout(swap,400);for(const q in figs){const f=figs[q];if(f.army+':'+f.t==key){removeFig(f);delete figs[q]}}syncFigs()};swap();
   const cr=document.querySelector('.hint');if(cr){const a=document.createElement('a');a.href=d.src;a.target='_blank';a.rel='noopener';a.textContent=d.by;cr.append(' Model: ',a,'.')}},undefined,e=>console.error('hd model',key,e))}}
 /* pick the clip that matches what the figure is doing; crossfade on change */
-function hdTick(f,dt){const want=f.anim||(f.walk?'walk':'idle'),a=f.acts[want];
+function hdTick(f,dt){const an=f.anim,want=f.walk?((an=='attack'||an=='charge')&&f.acts.run?'run':'walk'):(an=='charge'?'idle':an||'idle'),a=f.acts[want]; /* charging at an enemy runs; the attack plays once he stands in front of it */
  if(a&&f.cur!==want){a.reset().setEffectiveWeight(1).fadeIn(.2).play();if(f.acts[f.cur])f.acts[f.cur].fadeOut(.2);f.cur=want}f.mix.update(dt)}
 /* a captured animated figure falls over where it stood instead of shattering, then sinks away */
 const CORPSES=[];
@@ -1061,6 +1061,8 @@ async function towerSwing(c,mk,gap,from,to,ms){const A=c.A,R=c.R;await turnTo(A,
  await tw(360,k=>piv.rotation.x=lerp(0,from,k),EA.out);await W(90);sfx.whoosh();
  await tw(ms,k=>piv.rotation.x=lerp(from,to,k),EA.in);shake(.14);drop(c,piv,R.body)}
 /* ---------- the capture moves (each army's pieces point at one of these by name) ---------- */
+/* animated models with a run clip charge in (run while walking up), then their own attack clip lands the blows */
+async function hdCharge(c){c.A.anim='charge';await goNear(c,.6);c.A.anim='attack';const d=c.A.acts.attack.getClip().duration*1000;await W(d*.35);c.hit(.5);await W(d*.3);c.hit(.5);await W(d*.2)}
 const RECIPES={
  /* the original mythic moves */
  arrowMount:async c=>{const A=c.A,R=c.R;await turnTo(A,c.ang);await rear(c);await aimBow(c);await W(150);await loose(c);unrear(c)},
@@ -1206,7 +1208,7 @@ async function fight(m,A,V,vi){SKIP=false;skipFn=skipAll;const c=mkCtx(m,A,V,vi)
  say({f:A,h:topH(A)+.2},rnd(c.AR.say.atk),1500);
  turnTo(V,faceAng(-c.dir.x,-c.dir.z),400);
  A.anim='attack';
- try{await (RECIPES[key]||RECIPES.quickSlash)(c)}catch(e){console.error(e)}
+ try{await (A.acts&&A.acts.run?hdCharge:RECIPES[key]||RECIPES.quickSlash)(c)}catch(e){console.error(e)}
  await c.kill();A.anim=A.acts&&A.acts.victory?'victory':null;setTimeout(()=>{if(A.anim=='victory')A.anim=null},1700);
  setStatus(m.ep?`En passant! ${cap1(nameAt(m.from))} catches ${theNameAt(vi)} as it rushes past!`:`${cap1(nameAt(m.from))} ${RV[key]||'defeats'} ${theNameAt(vi)}!`);
  await W(450);if(c.after){try{await c.after()}catch(e){console.error(e)}}
