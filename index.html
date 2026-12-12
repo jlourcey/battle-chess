@@ -179,6 +179,8 @@ body.full .view{width:min(100vw,calc((100svh - 50px)/1.03));min-width:0;border-r
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=s=>document.querySelector(s);
 /* ---------- the armies: every army is pure data ----------
    colours: m/z card gradient, cloth/cloth2 fabrics, metal, trim (gold), skin, hair, plume, horse, stone (tower), roof, glow (magic)
@@ -810,12 +812,22 @@ const sqPos=s=>new THREE.Vector3((s&7)-3.5,0,(s>>3)-3.5);
 const homeRot=c=>c=='w'?Math.PI:0;
 let figs={};
 function makeFig(p,sq){const c=p[0],k=H[c],t=p[1],A=ARMIES[k],b=BUILD[t](A,k);
+ /* realistic model: the code figure stays (hidden) so every recipe keeps its rig; the model rides on R.body */
+ const hd=HDG[k+':'+t];if(hd){b.root.traverse(o=>{if(o.isMesh)o.visible=false});b.R.body.add(hd.clone())}
  const f={p,c,t,army:k,sq,root:b.root,R:b.R,Hs:b.Hs,ph:Math.random()*20,walk:0,s0:b.sc*1.5};
  f.meshes=[];b.root.scale.setScalar(f.s0);b.root.userData.fig=f;b.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;f.meshes.push(o)}});
  /* soft contact shadow under the base; kept on the floor in the render loop */
  const bl=new THREE.Mesh(BLOBG,BLOBM);bl.renderOrder=1;if(t=='R'||t=='N')bl.scale.set(1,1,1.5);b.root.add(bl);f.blob=bl;
  b.root.position.copy(sqPos(sq));b.root.rotation.y=homeRot(c);scene.add(b.root);return f}
 const BLOBG=new THREE.PlaneGeometry(.62,.62).rotateX(-Math.PI/2),BLOBM=new THREE.MeshBasicMaterial({map:radTex([[0,'rgba(0,0,0,.5)'],[.55,'rgba(0,0,0,.22)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false});
+/* realistic models, test only: ?hd=1 swaps these in once loaded. h = height in figure units, rot = turn to face forward, by = credit line
+   shortcut: one model per army+piece, add entries here as more models arrive */
+const HDM={'greek:P':{url:'models/greek_pawn.glb',h:.82,rot:0,by:'Hoplite Warrior by Casey DeDore, CC BY 4.0',src:'https://sketchfab.com/3d-models/hoplite-warrior-62d5291dd0454cb28a29a37056a59013'}},HDG={},HD=/[?&]hd=1/.test(location.search);
+if(HD){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ for(const key in HDM){const d=HDM[key];ld.load(d.url,g=>{const o=g.scene,b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),w=new THREE.Group();
+  o.position.set(-c.x,-b.min.y,-c.z);w.add(o);w.scale.setScalar(d.h/(b.max.y-b.min.y));w.rotation.y=d.rot;HDG[key]=w;
+  const swap=()=>{if(busy)return setTimeout(swap,400);for(const q in figs){const f=figs[q];if(f.army+':'+f.t==key){removeFig(f);delete figs[q]}}syncFigs()};swap();
+  const cr=document.querySelector('.hint');if(cr){const a=document.createElement('a');a.href=d.src;a.target='_blank';a.rel='noopener';a.textContent=d.by;cr.append(' Model: ',a,'.')}},undefined,e=>console.error('hd model',key,e))}}
 function removeFig(f){scene.remove(f.root);if(f.R.gem)f.R.gem.material.dispose()}
 function syncFigs(){for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(f&&(f.p!==p||f.army!==H[f.c])){removeFig(f);delete figs[s]}if(p&&!figs[s])figs[s]=makeFig(p,s)}
  for(const s in figs){const f=figs[s],q=sqPos(+s);f.sq=+s;f.root.position.set(q.x,0,q.z);f.root.rotation.set(0,homeRot(f.c),0);f.root.scale.setScalar(f.s0);f.walk=0;f.lockR=f.lockL=0;pose(f,0,0);restArms(f,1)}}
