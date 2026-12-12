@@ -71,6 +71,7 @@ const BLOBG=new THREE.PlaneGeometry(.62,.62).rotateX(-Math.PI/2),BLOBM=new THREE
 /* realistic models, test only: ?hd=1 swaps these in once loaded. h = height in figure units, rot = turn to face forward, by = credit line
    shortcut: one model per army+piece, add entries here as more models arrive */
 const HDM={'greek:P':{url:'models/greek_pawn.glb',h:.82,rot:0,by:'Hoplite Warrior by Casey DeDore, CC BY 4.0',src:'https://sketchfab.com/3d-models/hoplite-warrior-62d5291dd0454cb28a29a37056a59013'},
+ 'aztec:B':{url:'models/aztec_bishop.glb',h:1,rot:-Math.PI/2,by:'Aztec Eagle Knight by Pigcraft, CC BY 4.0 (recoloured)',src:'https://sketchfab.com/3d-models/aztec-eagle-knight-7c09cd90834d4f7c95568a18d76c05a9'},
  'roman:P':{url:'models/roman_pawn.glb',h:.82,rot:0,/* at = bone units. Sword: inside the curled fingers (fingers run +Y, curl to +Z, index finger on +X), blade out past the index finger.
      Shield: forearm runs +Y and the body lies toward +Z, so it sits on the -Z side facing out */
   props:{R:{bone:'mixamorigRightHand',at:[0,.15,.03],pos:[0,0,0],rot:[0,0,-Math.PI/2]},sh:{bone:'mixamorigLeftForeArm',at:[0,.12,-.065],pos:[0,0,0],rot:[0,Math.PI,0]}},by:'Roman Centurion Soldier by matoutou, CC BY 4.0 (animations: Mixamo)',src:'https://sketchfab.com/3d-models/roman-centurion-soldier-12a71507d7c94d2682ec7d5c74407a32'}},HDG={},HDA={},HD=/[?&]hd=1/.test(location.search);
