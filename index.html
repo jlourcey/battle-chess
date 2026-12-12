@@ -236,7 +236,7 @@ const ARMIES={
    R:{rook:'temple'},
    Q:{o:{robe:1,robeC:'#f4efe4',hem:'@trim',armor:1,cape:'@cloth2',longHair:1},hd:[['corinth',1]],r:['spear',1],sh:['round',.15]},
    K:{o:{robe:1,robeC:'#f4efe4',hem:'@trim',cape:'@cloth2',beard:'#5a4a3a',hairC:'#5a4a3a',sash:'@cloth2'},hd:[['laurel','@trim']],r:['bolt'],rs:'blade'}},
-  cap:{P:'hoplite',N:'arrowMount',B:'orb',R:'cannon',Q:'lightning',K:'slam'},
+  cap:{P:'hoplite',N:'arrowMount',B:'orb',R:'atlatl',Q:'lightning',K:'slam'},
   say:{atk:['For Athena!','Spear wall, GO!','Phalanx power!','Behold my shiny shield!'],def:['Zeus… help…','My helmet was too heavy!','Put me in a myth…','Oof. A Greek tragedy.']}},
  roman:{name:'Roman',adj:'Roman',m:'#a3202a',z:'#3d070c',cloth:'#a3202a',cloth2:'#5e1f66',metal:'#b9c1c9',trim:'#e2b84a',skin:'#d6a077',hair:'#2a1c14',plume:'#d42a35',horse:'#6e4024',stone:'#cfbb98',roof:'#8e2a22',glow:'#d58cff',
   emb:'<path d="M12 4.2l1.8 2.6 7-1.8-3.8 4.6 2.8 1.1-4.8 1.6v2.8L12 20l-3-4.9v-2.8l-4.8-1.6 2.8-1.1L3.2 5l7 1.8z" fill="#e2b84a"/>',
@@ -247,7 +247,7 @@ const ARMIES={
    R:{rook:'fort'},
    Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',cape:'#e9dfc8',collar:'@trim',longHair:1},hd:[['diadem'],['veil','#e9dfc8']],r:['scepter'],rs:'staff'},
    K:{o:{robe:1,robeC:'@cloth2',hem:'@trim',armor:1,cape:'@cloth',pauldron:1},hd:[['laurel','@trim']],r:['scepter',1],rs:'staff'}},
-  cap:{P:'bashStab',N:'arrowMount',B:'orb',R:'cannon',Q:'lightning',K:'slam'},
+  cap:{P:'bashStab',N:'arrowMount',B:'orb',R:'atlatl',Q:'lightning',K:'slam'},
   say:{atk:['For Rome!','Veni, vidi, BONK!','Shields up, swords out!','Testudo time!'],def:['I’m going home to Rome…','My sandal broke!','Not my best legion day.','Tell Caesar I tried!']}},
  egypt:{name:'Egyptian',adj:'Egyptian',m:'#c8962e',z:'#4a3206',cloth:'#f3eee0',cloth2:'#1f4ea0',metal:'#e2b84a',trim:'#2fb3a6',skin:'#a46c3c',hair:'#151210',plume:'#1f4ea0',horse:'#2e221a',stone:'#dcc28a',roof:'#e2b84a',glow:'#5ff0d8',
   emb:'<circle cx="12" cy="6" r="2.8" fill="#ff8a3a"/><path d="M12 9.2l8.6 11H3.4z" fill="#f0c860"/><path d="M12 9.2l8.6 11H12z" fill="#b8862a"/>',
@@ -258,7 +258,7 @@ const ARMIES={
    R:{rook:'pyramid'},
    Q:{o:{robe:1,robeC:'#f3eee0',hem:'@trim',collar:'@metal',sash:'@cloth2'},hd:[['wig'],['vulture']],r:['lotus'],rs:'staff'},
    K:{o:{robe:1,robeC:'#f3eee0',hem:'@trim',collar:'@metal',sash:'@cloth2'},hd:[['nemes',1]],r:['crook'],rs:'staff'}},
-  cap:{P:'khopesh',N:'arrowMount',B:'orb',R:'cannon',Q:'lightning',K:'slam'},
+  cap:{P:'khopesh',N:'arrowMount',B:'orb',R:'bowShot',Q:'lightning',K:'slam'},
   say:{atk:['By the power of Ra!','Pharaoh says GO!','Feel the desert heat!','Khopesh time!'],def:['Sand in my… everything.','Wrap me up, I’m done.','I need a nap in a pyramid.','Mummy!']}},
  norse:{name:'Norse',adj:'Norse',m:'#4f6b5a',z:'#16241c',cloth:'#4d6b4f',cloth2:'#6b4a2e',metal:'#9aa4ae',trim:'#c9a85a',skin:'#efc6a3',hair:'#cf8a3a',plume:'#b8322c',horse:'#a7acb2',stone:'#7a5430',roof:'#3c4a3c',glow:'#a9e6ff',
   emb:'<path d="M5 3.6h14v5.6h-5V20.4h-4V9.2H5z" fill="#d4dbe2"/><path d="M10 13h4M10 16h4" stroke="#6b4a2e" stroke-width="1.4"/>',
@@ -269,7 +269,7 @@ const ARMIES={
    R:{rook:'longhouse'},
    Q:{o:{robe:1,robeC:'#8a96a3',armor:1,hem:'@trim',cape:'#b8322c',hairC:'#e0b35a',longHair:1},hd:[['valk']],r:['spear',1],sh:['round',.15]},
    K:{o:{robe:1,robeC:'@cloth',hem:'@trim',cape:'#7a5434',beard:'@hair',armor:1,pauldron:1},hd:[['vhelm',1,1]],r:['hammer'],rs:'staff'}},
-  cap:{P:'berserk',N:'arrowMount',B:'orb',R:'cannon',Q:'lightning',K:'slam'},
+  cap:{P:'berserk',N:'arrowMount',B:'orb',R:'atlatl',Q:'lightning',K:'slam'},
   say:{atk:['For Valhalla!','Axe first, think later!','Odin’s beard!','RAAARGH!'],def:['Save me a seat in Valhalla…','My horns are bent!','Brrr… cold floor.','Too much mead…']}},
  samurai:{name:'Samurai',adj:'Samurai',m:'#b3262e',z:'#2a0a0c',cloth:'#1d1d24',cloth2:'#b3262e',metal:'#2c2c34',trim:'#d9a93c',skin:'#e8c39c',hair:'#141014',plume:'#b3262e',horse:'#3a2a20',stone:'#ece6d6',roof:'#2c2f3a',glow:'#ffa8c0',
   emb:'<circle cx="12" cy="12" r="5" fill="#ff5a4a"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="#f2e6d0" stroke-width="1.6"/>',
@@ -358,7 +358,7 @@ const ARMIES={
    R:{chariot:1},
    Q:{o:{robe:1,robeC:'@cloth2',hem:'@trim',collar:'@trim',longHair:1,sash:'#e07a1f'},hd:[['diadem']],l:['bow']},
    K:{o:{robe:1,robeC:'#e07a1f',hem:'@trim',collar:'@trim',cape:'@cloth2',beard:'#141010'},hd:[['turban','@trim',1]],r:['saber',1]}},
-  cap:{P:'quickSlash',N:'tusks',B:'orb',R:'shoulderCharge',Q:'tripleArrow',K:'slam'},
+  cap:{P:'quickSlash',N:'tusks',B:'orb',R:'bowShot',Q:'tripleArrow',K:'slam'},
   say:{atk:['Jai ho!','Make way for the elephants!','Swift as the monsoon!','Feel the mighty tusks!'],def:['My turban came undone…','Too much spicy curry…','The elephant forgot me!','I need a cup of chai…']}}
 };
 const HOUSES=ARMIES,HK=Object.keys(ARMIES);
@@ -820,7 +820,7 @@ function fight(m){return new Promise(async res=>{const anims=[],waits=[];SKIP=fa
   await A_(glow,[{transform:'scale(0)'},{transform:'scale(1.6)'},{transform:'scale(1.1)'}],450);sfx.zap();
   const p=cV();await A_(glow,[{transform:`translate(0,${-s*.12}px) scale(1.1)`},{transform:`translate(${p.x-o0.x}px,${p.y-o0.y-s*.12}px) scale(1.7)`}],{duration:Math.min(700,200+dist*.9),easing:'ease-in'});glow.remove();
   A_(A,[{transform:tr(c.cur,`translateY(${-s*.12}px)`)},{transform:tr(c.cur)}],300)};
- c.dart=async(k)=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.3},w=s*.6,b=fx('',{left:o0.x-w/2+'px',top:o0.y-4+'px',width:w+'px',height:'8px',zIndex:6},`<svg viewBox="0 0 60 8" width="100%" height="100%"><path d="M4 4h48" stroke="#7a5230" stroke-width="2"/><path d="M50 1l9 3-9 3z" fill="#16161c"/><path d="M2 1l7 3-7 3z" fill="${AR.plume}"/></svg>`);
+ c.dart=async(k)=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.3},w=s*.6,b=fx('',{left:o0.x-w/2+'px',top:o0.y-4+'px',width:w+'px',height:'8px',zIndex:6},`<svg viewBox="0 0 60 8" width="100%" height="100%"><path d="M4 4h48" stroke="#7a5230" stroke-width="2"/><path d="M50 1l9 3-9 3z" fill="${AR===ARMIES.aztec?'#16161c':AR===ARMIES.norse?'#9aa3ad':'#c08a3e'}"/><path d="M2 1l7 3-7 3z" fill="${AR.plume}"/></svg>`);
   sfx.whoosh();const p=cV(),dx=p.x-o0.x+(k-.5)*s*.15,dy=p.y-o0.y,h=s*.4,kf=[];for(let i=0;i<=10;i++){const t=i/10,ang=Math.atan2(dy-h*4*(1-2*t),dx)*180/Math.PI;kf.push({transform:`translate(${dx*t}px,${dy*t-h*4*t*(1-t)}px) rotate(${ang}deg)`})}
   await A_(b,kf,{duration:Math.min(560,240+dist*.6),easing:'linear'});smp(rnd(['wood1','wood2']),.8);setTimeout(()=>b.remove(),250)};
  c.bottle=async()=>{const o0={x:c.cur.x+s*.5,y:c.cur.y+s*.32},w=s*.2,b=fx('',{left:o0.x-w/2+'px',top:o0.y-w*.8+'px',width:w+'px',height:w*1.6+'px',zIndex:6},`<svg viewBox="0 0 20 32" width="100%" height="100%"><circle cx="10" cy="4" r="4.5" fill="#ffb02a" style="filter:drop-shadow(0 0 4px #ff6a1a)"/><path d="M8 7h4v6l3 3v13q0 2-2 2H7q-2 0-2-2V16l3-3z" fill="#2f8a4a" stroke="#123" stroke-width="1"/></svg>`);

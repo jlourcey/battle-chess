@@ -1,6 +1,6 @@
 /* ---------- overlays on the board: health bars, speech bubbles, big announcements ---------- */
 const OV=$('#ov'),OVL=new Set(),_v=new THREE.Vector3();
-const topH=f=>f.t=='R'?.78:f.Hs?1.02:f.t=='K'?.9:.8;
+const topH=f=>f.t=='R'?(ARMIES[f.army].R&&ARMIES[f.army].R.boat?.78:.95):f.Hs?1.02:f.t=='K'?.9:.8;
 function ovAdd(el,a){OV.appendChild(el);const o={el,a};OVL.add(o);updOV();return o}
 function ovDel(o){if(!o)return;OVL.delete(o);o.el.remove()}
 function updOV(){if(!OVL.size)return;const w=view.clientWidth,h=view.clientHeight;
@@ -154,7 +154,7 @@ const RECIPES={
  macuahuitl:async c=>{await goNear(c,.62);await sSide(c);c.hit();await sOver(c,'R',{w:320,d:170})},
  /* the Aztec chariot driver hurls two darts with an atlatl (spear-thrower) */
  atlatl:async c=>{const A=c.A,R=c.R;await turnTo(A,c.ang);
-  for(let i=0;i<2;i++){const d=Gp(),sh=M(cyl(.008,.008,.42,6),mat('#7a5230','wood'),0,0,0,d);sh.rotation.x=Math.PI/2;M(cone(.022,.07,6),mat('#16161c','shiny'),0,0,.24,d).rotation.x=Math.PI/2;for(const s of[1,-1])M(box(.004,.035,.07),mat(c.AR.plume,'shiny'),s*.012,0,-.19,d);
+  for(let i=0;i<2;i++){const d=Gp(),sh=M(cyl(.008,.008,.42,6),mat('#7a5230','wood'),0,0,0,d);sh.rotation.x=Math.PI/2;M(cone(.022,.07,6),c.AR===ARMIES.aztec?mat('#16161c','shiny'):mat(c.AR===ARMIES.norse?'#9aa3ad':'#c08a3e','metal'),0,0,.24,d).rotation.x=Math.PI/2;for(const s of[1,-1])M(box(.004,.035,.07),mat(c.AR.plume,'shiny'),s*.012,0,-.19,d);
    const st=A.root.position.clone();st.y+=.45*A.s0;d.position.copy(st);scene.add(d);
    await armTo(R,'R',-2.8,-.3,220);armTo(R,'R',-.3,-.1,120);sfx.whoosh();
    const tg=chestOf(c.V,.35).add(v3((i-.5)*.1,0,0)),prev=st.clone(),ms=Math.min(560,240+c.dist*60);

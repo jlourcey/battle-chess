@@ -13,17 +13,20 @@ function shieldFace(k){if(SHM[k])return SHM[k];const A=ARMIES[k],F=A.face||{pat:
   else if(P=='wicker'){g.lineWidth=7;for(let y=6;y<w;y+=16){g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+((x/16)%2?5:-5));g.stroke()}}
   else if(P=='skull'){g.fillStyle=F.fg;g.beginPath();g.arc(c,c-16,56,0,7);g.fill();g.fillRect(c-34,c+20,68,36);g.fillStyle=F.bg;for(const s of[-1,1]){g.beginPath();g.arc(c+s*22,c-18,15,0,7);g.fill()}g.strokeStyle=F.fg;g.lineWidth=16;g.beginPath();g.moveTo(30,200);g.lineTo(226,90);g.moveTo(30,90);g.lineTo(226,200);g.stroke()}});
  return SHM[k]=new THREE.MeshStandardMaterial({map:t,roughness:.5,metalness:F.metal||.05})}
+/* raised metal edge so shields read as bevelled, not flat cards */
+function rimBox(g,w,h,m,y=0){for(const [x,yy,a,b] of [[0,h/2,w+.014,.014],[0,-h/2,w+.014,.014],[w/2,0,.014,h],[-w/2,0,.014,h]])M(box(a,b,.03),m,x,y+yy,0,g);return g}
 const SHIELD={
- round:(k,r=.14)=>{const A=ARMIES[k],g=Gp(),f=shieldFace(k),d=new THREE.Mesh(G('sh'+r,()=>new THREE.CylinderGeometry(r,r,.02,26)),[mat(A.metal,'metal'),f,f]);d.rotation.x=Math.PI/2;d.castShadow=true;g.add(d);M(sph(.028,10,8),mat(A.trim,'gold'),0,0,.012,g).scale.z=.6;return g},
- scutum:k=>{const g=Gp(),f=shieldFace(k),dm=mat('#7a1820'),b=new THREE.Mesh(box(.2,.3,.025),[dm,dm,dm,dm,f,dm]);b.castShadow=true;g.add(b);return g},
+ round:(k,r=.14)=>{const A=ARMIES[k],g=Gp(),f=shieldFace(k),d=new THREE.Mesh(G('sh'+r,()=>new THREE.CylinderGeometry(r,r,.02,26)),[mat(A.metal,'metal'),f,f]);d.rotation.x=Math.PI/2;d.castShadow=true;g.add(d);M(tor(r,.011,Math.PI*2,28),mat(A.trim,'gold'),0,0,.004,g);M(tor(r*.6,.004,Math.PI*2,24),mat(A.trim,'gold'),0,0,.011,g);M(sph(.028,10,8),mat(A.trim,'gold'),0,0,.012,g).scale.z=.6;return g},
+ scutum:k=>{const g=Gp(),f=shieldFace(k),dm=mat('#7a1820'),b=new THREE.Mesh(box(.2,.3,.025),[dm,dm,dm,dm,f,dm]);b.castShadow=true;g.add(b);return rimBox(g,.2,.3,mat(ARMIES[k].trim,'gold'))},
  hide:k=>{const g=Gp(),f=shieldFace(k),dm=mat('#5a3418','wood'),b=new THREE.Mesh(box(.17,.25,.02),[dm,dm,dm,dm,f,dm]);b.castShadow=true;g.add(b);M(cyl(.085,.085,.02,16),f,0,.125,0,g).rotation.x=Math.PI/2;return g},
- kite:k=>{const A=ARMIES[k],g=Gp(),f=shieldFace(k),dm=mat(A.metal,'metal'),b=new THREE.Mesh(box(.19,.2,.022),[dm,dm,dm,dm,f,dm]);b.castShadow=true;b.position.y=.04;g.add(b);const tip=M(cone(.095,.14,4),f,0,-.13,0,g);tip.rotation.set(Math.PI,Math.PI/4,0);tip.scale.z=.16;return g},
+ kite:k=>{const A=ARMIES[k],g=Gp(),f=shieldFace(k),dm=mat(A.metal,'metal'),b=new THREE.Mesh(box(.19,.2,.022),[dm,dm,dm,dm,f,dm]);b.castShadow=true;b.position.y=.04;g.add(b);M(box(.204,.014,.03),mat(A.trim,'gold'),0,.14,0,g);const tip=M(cone(.095,.14,4),f,0,-.13,0,g);tip.rotation.set(Math.PI,Math.PI/4,0);tip.scale.z=.16;return g},
  targe:k=>SHIELD.round(k,.15),
  chimalli:k=>{const g=SHIELD.round(k,.14);for(let i=0;i<7;i++){const a=Math.PI*.15+i/6*Math.PI*.7,fe=M(box(.03,.12,.006),mat(i%2?'#1fb59a':'#c8302a','shiny'),Math.cos(a+Math.PI)*.16,Math.sin(a+Math.PI)*.16-.0,0,g);fe.rotation.z=a+Math.PI/2}return g},
- wicker:k=>{const g=Gp(),f=shieldFace(k),dm=mat('#8a6a3a','wood'),b=new THREE.Mesh(box(.2,.32,.02),[dm,dm,dm,dm,f,dm]);b.castShadow=true;g.add(b);return g}
+ wicker:k=>{const g=Gp(),f=shieldFace(k),dm=mat('#8a6a3a','wood'),b=new THREE.Mesh(box(.2,.32,.02),[dm,dm,dm,dm,f,dm]);b.castShadow=true;g.add(b);return rimBox(g,.2,.32,mat('#5a3a1e','wood'))}
 };
 /* ---------- weapons ---------- */
-function blade(A,l,curve,w=.026,col='#dfe4ea'){const g=Gp(),n=curve?3:1;let y=.045,x=0;for(let i=0;i<n;i++){const L=l/n,b=M(box(w,L,.008),mat(col,'metal'),x,y+L/2,0,g);b.rotation.z=-curve*i*.35;x+=Math.sin(curve*i*.35)*L*.9;y+=L*.98}return g}
+function blade(A,l,curve,w=.026,col='#dfe4ea'){const g=Gp(),n=curve?3:1;let y=.045,x=0,a=0;for(let i=0;i<n;i++){const L=l/n,ww=w*(1-i*.12),b=M(box(ww,L,.008),mat(col,'metal'),x,y+L/2,0,g);a=-curve*i*.35;b.rotation.z=a;M(box(ww*.22,L*.9,.0095),mat('#9aa3ad','metal'),0,0,0,b);x+=Math.sin(curve*i*.35)*L*.9;y+=L*.98}
+ /* flattened 4-sided cone gives the point */const tp=M(cone(w*.62,w*2.2,4),mat(col,'metal'),x-Math.sin(a)*w*.9,y+w*.9,0,g);tp.rotation.set(0,Math.PI/4,a);tp.scale.z=.18;return g}
 const WPN={
  spear:(A,long)=>spear(A,long?1:.85),
  sword:(A,l=.3)=>sword(A,l),axe,hammer,bolt:()=>bolt(),crook,lotus,bow,
@@ -141,17 +144,18 @@ function buildMounted(A,k,cfg){const root=Gp(),piv=Gp(root,0,0,-.16),bd=Gp(piv,0
  return{root,R,Hs,sc:1.08}}
 /* ---------- the Rook is a chariot (the old "rukh"): two of the army's mounts pull a wheeled car with a driver ---------- */
 function buildChariot(A,k){const root=Gp(),bd=Gp(root),N=A.chariot||A.pc.N,P=A.pc.P,wood=mat('#5a3a22','wood'),gold=mat(A.trim,'gold'),panel=mat(A.cloth2),dark=mat('#2a1c12','wood');
- const team=Gp(bd,0,0,.2),Hs={pivot:team,body:team,legs:[],wheels:[]};
+ const team=Gp(bd,0,0,.15),Hs={pivot:team,body:team,legs:[],wheels:[]};
  for(const x of[.085,-.085]){const h=buildMounted(A,k,Object.assign({},N,{noRider:1,rider:null,legs8:0}));h.root.position.x=x;h.root.scale.setScalar(.58);team.add(h.root);
   Hs.legs.push(...h.Hs.legs);Hs.tail=Hs.tail||h.Hs.tail;Hs.neck=Hs.neck||h.Hs.neck;if(h.Hs.wings)(Hs.wings=Hs.wings||[]).push(...h.Hs.wings)}
  M(box(.2,.025,.04),wood,0,.25,.24,bd);M(box(.025,.025,.34),wood,0,.18,.0,bd);
- const car=Gp(bd,0,0,-.17);M(box(.27,.025,.2),wood,0,.13,0,car);M(box(.27,.17,.025),panel,0,.22,.1,car);for(const s of[1,-1])M(box(.025,.13,.2),panel,s*.135,.2,0,car);
+ const car=Gp(bd,0,0,-.13);M(box(.27,.025,.2),wood,0,.13,0,car);M(box(.27,.17,.025),panel,0,.22,.1,car);for(const s of[1,-1])M(box(.025,.13,.2),panel,s*.135,.2,0,car);
  M(box(.29,.02,.03),gold,0,.31,.1,car);for(const s of[1,-1])M(box(.03,.02,.22),gold,s*.135,.27,0,car);
- const em=M(box(.11,.11,.006),mat(A.m),0,.22,.115,car);M(cyl(.012,.012,.32,8),dark,0,.1,0,car).rotation.z=Math.PI/2;
+ const em=M(box(.11,.11,.006),[mat(A.m),mat(A.m),mat(A.m),mat(A.m),shieldFace(k),mat(A.m)],0,.22,.115,car);for(const s of[1,-1])M(box(.006,.11,.11),shieldFace(k),s*.149,.2,0,car).rotation.y=s*Math.PI/2;
+ /* banner on a pole at the back of the car */const bp=Gp(car,.11,.14,-.09);M(cyl(.007,.007,.42,6),dark,0,.21,0,bp);M(sph(.016,8,6),gold,0,.43,0,bp);M(box(.14,.1,.004),shieldFace(k),-.075,.36,0,bp);M(box(.14,.012,.006),gold,-.075,.305,0,bp);M(cyl(.012,.012,.32,8),dark,0,.1,0,car).rotation.z=Math.PI/2;
  for(const s of[1,-1]){const w=Gp(car,s*.165,.1,0);const rim=M(tor(.095,.014,Math.PI*2,22),wood,0,0,0,w);rim.rotation.y=Math.PI/2;M(tor(.1,.006,Math.PI*2,22),gold,0,0,0,w).rotation.y=Math.PI/2;
-  M(cyl(.026,.026,.05,10),gold,0,0,0,w).rotation.z=Math.PI/2;for(let i=0;i<4;i++){const sp=M(box(.012,.185,.012),dark,0,0,0,w);sp.rotation.x=i*Math.PI/4}Hs.wheels.push(w)}
- const dv=Gp(car,0,.14,-.01);dv.scale.setScalar(.62);const dc=Object.assign({},P,{sh:null});const R=human(dv,A,resO(A,dc.o||{}));gear(R,A,k,dc);
- R.driver=R.body;R.body=bd;return{root,R,Hs,sc:.92}}
+  M(cyl(.026,.026,.05,10),gold,0,0,0,w).rotation.z=Math.PI/2;for(let i=0;i<6;i++){const sp=M(box(.01,.185,.01),dark,0,0,0,w);sp.rotation.x=i*Math.PI/6}Hs.wheels.push(w)}
+ const dv=Gp(car,0,.14,-.01);dv.scale.setScalar(.7);const dc=Object.assign({},P,{sh:null});const R=human(dv,A,resO(A,dc.o||{}));gear(R,A,k,dc);
+ R.driver=R.body;R.body=bd;return{root,R,Hs,sc:1.3}}
 /* ---------- a war elephant with a rider in a howdah ---------- */
 function buildElephant(A,k,cfg){const root=Gp(),piv=Gp(root,0,0,-.1),bd=Gp(piv,0,0,.1),sk=mat(cfg.coat||'#8a8f96','skin'),ivory=mat('#f2ece0','shiny');
  const Hs={pivot:piv,body:bd,legs:[],tail:Gp(bd,0,.46,-.25),neck:Gp(bd)};

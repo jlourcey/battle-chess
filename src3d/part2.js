@@ -19,14 +19,19 @@ const lerp=(a,b,k)=>a+(b-a)*k;
 const FX=[];let camShake=0;
 function addFX(o,opt){if(!o.parent)scene.add(o);FX.push(Object.assign({o,v:new THREE.Vector3(),age:0,life:1,g:0},opt))}
 function spr(tex,color,size,add=true,op=1){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color,transparent:true,opacity:op,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));s.scale.setScalar(size);s.renderOrder=5;return s}
-function sparks(p,n,color='#ffd36a',spd=3){for(let i=0;i<n;i++){const s=spr(GLOW,color,.08+Math.random()*.08);s.position.copy(p);addFX(s,{v:new THREE.Vector3((Math.random()-.5)*2*spd,Math.random()*spd*1.2,(Math.random()-.5)*2*spd),g:7,life:.45+Math.random()*.4,fade:1,own:1})}}
-function flashAt(p,color,size){const s=spr(GLOW,color,size*.3);s.position.copy(p);addFX(s,{life:.35,grow:size,fade:1,own:1});const l=new THREE.PointLight(color,30,6,1.6);l.position.copy(p);scene.add(l);tw(500,k=>l.intensity=30*(1-k),EA.out).then(()=>scene.remove(l))}
-function ringAt(p,color,size=2.4){const m=new THREE.Mesh(G('ring',()=>new THREE.RingGeometry(.42,.5,40).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(p.x,.03,p.z);m.scale.setScalar(.2);addFX(m,{life:.6,grow:size,fade:1,own:1})}
+function sparks(p,n,color='#ffd36a',spd=3){for(let i=0;i<n;i++){const hot=i%3==0,s=spr(GLOW,hot?'#fff6d8':color,(hot?.05:.08)+Math.random()*.08);s.position.copy(p);addFX(s,{v:new THREE.Vector3((Math.random()-.5)*2*spd,Math.random()*spd*1.2,(Math.random()-.5)*2*spd),g:7,life:.45+Math.random()*.4,fade:1,own:1})}
+ /* slow embers drifting up after the burst */
+ for(let i=0;i<Math.ceil(n/3);i++){const e=spr(GLOW,rnd(['#ffb04a','#ff7a3a',color]),.04+Math.random()*.04);e.position.copy(p);addFX(e,{v:new THREE.Vector3((Math.random()-.5)*.8,.4+Math.random()*.9,(Math.random()-.5)*.8),g:-.3,life:.9+Math.random()*.8,fade:1,own:1})}}
+function flashAt(p,color,size){const s=spr(GLOW,color,size*.3);s.position.copy(p);addFX(s,{life:.35,grow:size,fade:1,own:1});const h=spr(GLOW,color,size*.5,true,.45);h.position.copy(p);addFX(h,{life:.6,grow:size*1.7,fade:1,own:1});const w=spr(GLOW,'#ffffff',size*.12);w.position.copy(p);addFX(w,{life:.18,grow:size*.45,fade:1,own:1});const l=new THREE.PointLight(color,30,6,1.6);l.position.copy(p);scene.add(l);tw(500,k=>l.intensity=30*(1-k),EA.out).then(()=>scene.remove(l))}
+function ringAt(p,color,size=2.4){const m=new THREE.Mesh(G('ring',()=>new THREE.RingGeometry(.42,.5,40).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(p.x,.03,p.z);m.scale.setScalar(.2);addFX(m,{life:.6,grow:size,fade:1,own:1});
+ /* second, wider shockwave and a brief glow on the ground */
+ tw(110,()=>{}).then(()=>{const r2=new THREE.Mesh(m.geometry,m.material.clone());r2.position.copy(m.position);r2.scale.setScalar(.3);addFX(r2,{life:.75,grow:size*1.45,fade:1,own:1})});
+ const gd=new THREE.Mesh(G('gpl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:GLOW,color,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending}));gd.position.set(p.x,.025,p.z);gd.scale.setScalar(.4);addFX(gd,{life:.5,grow:size*.9,fade:1,own:1})}
 function smokeAt(p,n,color='#cfc8bc',up=.5,spread=.4,size=.5){for(let i=0;i<n;i++){const s=spr(SMOKE,color,size*(.6+Math.random()*.5),false,.75);s.position.set(p.x+(Math.random()-.5)*spread,p.y+Math.random()*.15,p.z+(Math.random()-.5)*spread);addFX(s,{v:new THREE.Vector3((Math.random()-.5)*.5,up*(.5+Math.random()),(Math.random()-.5)*.5),life:1.1+Math.random()*.7,grow:size*2.2,fade:1,own:1})}}
 const shake=a=>camShake=Math.max(camShake,a);
 const DEBRIS=[];
 function clearDebris(){for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(let i=FX.length-1;i>=0;i--)if(FX[i].stay){scene.remove(FX[i].o);FX.splice(i,1)}}
-function shatter(f,dir){const ms=[];f.root.updateMatrixWorld(true);f.root.traverse(o=>{if(o.isMesh)ms.push(o)});
+function shatter(f,dir){const ms=[];if(f.blob){f.blob.removeFromParent();f.blob=null}f.root.updateMatrixWorld(true);f.root.traverse(o=>{if(o.isMesh)ms.push(o)});
  const keep=new Set(ms.slice().sort(()=>Math.random()-.5).slice(0,5));
  for(const m of ms){scene.attach(m);const st=keep.has(m);addFX(m,{stay:st,v:new THREE.Vector3(dir.x*(1+Math.random()*2.2)+(Math.random()-.5)*2.6,1.4+Math.random()*2.6,dir.z*(1+Math.random()*2.2)+(Math.random()-.5)*2.6),g:9.5,life:1.5+Math.random()*.6,bounce:.02,spin:new THREE.Vector3((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16),shrink:!st,s0:m.scale.clone()})}
  scene.remove(f.root)}
@@ -46,7 +51,10 @@ let figs={};
 function makeFig(p,sq){const c=p[0],k=H[c],t=p[1],A=ARMIES[k],b=BUILD[t](A,k);
  const f={p,c,t,army:k,sq,root:b.root,R:b.R,Hs:b.Hs,ph:Math.random()*20,walk:0,s0:b.sc*1.5};
  f.meshes=[];b.root.scale.setScalar(f.s0);b.root.userData.fig=f;b.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;f.meshes.push(o)}});
+ /* soft contact shadow under the base; kept on the floor in the render loop */
+ const bl=new THREE.Mesh(BLOBG,BLOBM);bl.renderOrder=1;if(t=='R'||t=='N')bl.scale.set(1,1,1.5);b.root.add(bl);f.blob=bl;
  b.root.position.copy(sqPos(sq));b.root.rotation.y=homeRot(c);scene.add(b.root);return f}
+const BLOBG=new THREE.PlaneGeometry(.62,.62).rotateX(-Math.PI/2),BLOBM=new THREE.MeshBasicMaterial({map:radTex([[0,'rgba(0,0,0,.5)'],[.55,'rgba(0,0,0,.22)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false});
 function removeFig(f){scene.remove(f.root);if(f.R.gem)f.R.gem.material.dispose()}
 function syncFigs(){for(let s=0;s<64;s++){const p=S.b[s],f=figs[s];if(f&&(f.p!==p||f.army!==H[f.c])){removeFig(f);delete figs[s]}if(p&&!figs[s])figs[s]=makeFig(p,s)}
  for(const s in figs){const f=figs[s],q=sqPos(+s);f.sq=+s;f.root.position.set(q.x,0,q.z);f.root.rotation.set(0,homeRot(f.c),0);f.root.scale.setScalar(f.s0);f.walk=0;f.lockR=f.lockL=0;pose(f,0,0);restArms(f,1)}}
@@ -93,15 +101,17 @@ async function walkTo(f,x,z,o={}){const x0=f.root.position.x,z0=f.root.position.
 /* ---------- highlights ---------- */
 const HL=new THREE.Group();scene.add(HL);
 const PLN=new THREE.PlaneGeometry(.98,.98).rotateX(-Math.PI/2),DOT=new THREE.CircleGeometry(.15,28).rotateX(-Math.PI/2),RNG=new THREE.RingGeometry(.37,.47,36).rotateX(-Math.PI/2);
-const hm=(c,o,add)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
-const HM={last:hm('#f5d76e',.26),sel:hm('#ffd24a',.5),bad:hm('#e0261a',.8),dot:hm('#ffe7a0',.75,1),cap:hm('#ff3a1f',.9,1),thr:hm('#ff3b2f',.95,1),chk:new THREE.MeshBasicMaterial({map:GLOW,color:'#ff2a1a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})};
+const hm=(c,o,add,map)=>new THREE.MeshBasicMaterial({map,color:c,transparent:true,opacity:o,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
+/* square highlight: bright glowing border fading into a soft inner halo */
+const FRAMETEX=canvasTex(128,128,g=>{g.fillStyle='rgba(255,255,255,.1)';g.fillRect(6,6,116,116);for(let i=0;i<24;i++){g.strokeStyle=`rgba(255,255,255,${Math.pow(1-i/24,1.8)*.55})`;g.lineWidth=2;g.strokeRect(5+i,5+i,118-2*i,118-2*i)}g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=3;g.strokeRect(5,5,118,118)}),hf=(c,o)=>hm(c,o,1,FRAMETEX);
+const HM={last:hf('#f5d76e',.45),sel:hf('#ffd24a',1),bad:hf('#ff3a2a',1),dot:hm('#ffe7a0',.9,1,GLOW),capF:hf('#ff3a1f',.7),cap:hm('#ff3a1f',.9,1),thr:hm('#ff3b2f',.95,1),chk:new THREE.MeshBasicMaterial({map:GLOW,color:'#ff2a1a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})};
 const XG=new THREE.BoxGeometry(.7,.01,.1);
-let thrRings=[],dotRings=[],chkMesh=null,hintMv=null;HM.hint=hm('#5cff8a',.55,1);HM.chkSq=hm('#ff2a1a',.45);
+let thrRings=[],dotRings=[],chkMesh=null,hintMv=null;HM.hint=hf('#5cff8a',.9);HM.chkSq=hf('#ff2a1a',.9);const DOTP=new THREE.PlaneGeometry(.44,.44).rotateX(-Math.PI/2);
 function hl(geo,mt,s,y=.006){const o=new THREE.Mesh(geo,mt);const q=sqPos(s);o.position.set(q.x,y,q.z);o.renderOrder=2;HL.add(o);return o}
 function drawHL(){HL.clear();thrRings=[];dotRings=[];chkMesh=null;const chk=inCheck(S,S.turn)?S.b.indexOf(S.turn+'K'):-1;
  if(last){hl(PLN,HM.last,last.from);hl(PLN,HM.last,last.to)}
  if(sel>=0)hl(PLN,HM.sel,sel,.007);
- for(const m of targets)dotRings.push(hl(m.cap?RNG:DOT,m.cap?HM.cap:HM.dot,m.to,.009));
+ for(const m of targets){if(m.cap)hl(PLN,HM.capF,m.to,.008);dotRings.push(hl(m.cap?RNG:DOTP,m.cap?HM.cap:HM.dot,m.to,.009))}
  if(chk>=0&&!over){chkMesh=hl(PLN,HM.chk,chk,.008);chkMesh.scale.setScalar(1.5);hl(PLN,HM.chkSq,chk,.0075)}
  if(hintMv){hl(PLN,HM.hint,hintMv.from,.009);thrRings.push(hl(RNG,HM.hint,hintMv.to,.011))}
  if(bad){hl(PLN,HM.bad,bad.to,.01);for(const r of[.8,-.8]){const x=hl(XG,hm('#ffffff',.95),bad.to,.012);x.rotation.y=r}bad.att.forEach(a=>thrRings.push(hl(RNG,HM.thr,a,.011)))}}
@@ -117,8 +127,8 @@ addEventListener('resize',fit);new ResizeObserver(fit).observe(view);
 const clock=new THREE.Clock();let PAUSED=false,tt=0,FLARE=0;
 function loop(){requestAnimationFrame(loop);const dt=PAUSED?(clock.getDelta(),0):Math.min(.05,clock.getDelta());tt+=dt;const t=tt;
  for(const x of [...TW]){x.t+=dt;const k=Math.min(1,x.t/x.d);try{x.fn(x.e(k))}catch(e){console.error(e)}if(k>=1){TW.delete(x);x.res()}}
- stepFX(dt);for(const s in figs)idle(figs[s],t);
- FLARE=Math.max(0,FLARE-dt*.35);const fl=1+FLARE*2.2;for(const F of FIRES){const n=Math.sin(t*9+F.ph)*.5+Math.sin(t*23+F.ph*2)*.3;F.fs.scale.set((.7+n*.08)*fl,(.95+n*.14)*fl*1.2,1);F.fc.scale.set((.32+n*.04)*fl,(.42+n*.06)*fl,1);F.pl.intensity=(6+n*1.6)*(1+FLARE*4)}
+ stepFX(dt);for(const s in figs){const f=figs[s];idle(f,t);if(f.blob)f.blob.position.y=(.004-f.root.position.y)/(f.root.scale.y||1)}
+ FLARE=Math.max(0,FLARE-dt*.35);const fl=1+FLARE*2.2;for(const F of FIRES){const n=Math.sin(t*9+F.ph)*.5+Math.sin(t*23+F.ph*2)*.3;F.fs.scale.set((.7+n*.08)*fl,(.95+n*.14)*fl*1.2,1);F.fc.scale.set((.32+n*.04)*fl,(.42+n*.06)*fl,1);F.tg.forEach((s,i)=>{const m=Math.sin(t*(13+i*5)+F.ph*3+i);s.position.x=m*.06*(i?1:-1);s.scale.set((.26+m*.04)*fl,(.55+m*.18)*fl,1)});F.pl.intensity=(6+n*1.6)*(1+FLARE*4)}
  if(FLARE>.2&&Math.random()<dt*30){const F=rnd(FIRES),e=spr(GLOW,rnd(['#ffb04a','#ffd36a','#ff7a3a']),.1);e.position.copy(F.fs.getWorldPosition(new THREE.Vector3()));addFX(e,{v:new THREE.Vector3((Math.random()-.5)*1.4,1.5+Math.random()*2,(Math.random()-.5)*1.4),g:1,life:1.2,fade:1,own:1})}
  if(chkMesh){const q=.5+.5*Math.sin(t*6);chkMesh.scale.setScalar(1.25+.4*q);HM.chk.opacity=.55+.45*q}
  if(Math.random()<dt*3){const F=rnd(FIRES),e=spr(GLOW,'#ffb04a',.06);e.position.copy(F.fs.getWorldPosition(new THREE.Vector3()));addFX(e,{v:new THREE.Vector3((Math.random()-.5)*.3,.6+Math.random()*.6,(Math.random()-.5)*.3),life:1.6,fade:1,own:1})}
